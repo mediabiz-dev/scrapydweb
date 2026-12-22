@@ -12,7 +12,7 @@ from .scheduler import scheduler
 CRON_FIELDS = ['year', 'month', 'day', 'week', 'day_of_week', 'hour', 'minute', 'second']
 
 
-def query_timer_tasks(project=None, spider=None, name=None, limit=None, offset=0):
+def query_timer_tasks(project=None, spider=None, name=None, task_ids=None, limit=None, offset=0):
     """Return (total, rows) of the timer tasks matching the filters, ordered by id. limit=None returns all of them."""
     query = Task.query
     if project:
@@ -21,6 +21,8 @@ def query_timer_tasks(project=None, spider=None, name=None, limit=None, offset=0
         query = query.filter_by(spider=spider)
     if name:
         query = query.filter_by(name=name)
+    if task_ids:
+        query = query.filter(Task.id.in_(task_ids))
     total = query.count()
     query = query.order_by(Task.id).offset(offset)
     tasks = (query.limit(limit) if limit is not None else query).all()
