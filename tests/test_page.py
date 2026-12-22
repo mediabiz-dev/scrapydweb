@@ -108,6 +108,14 @@ def test_bulk_actions(app, client):
         ins=ins + ['row-key="id"'] + [button % key for key in ['stop', 'delete']])
 
 
+def test_quick_search(app, client):
+    ins = ['onclick="quickSearch.open();"', '<p v-if="!results.length">{{message}}</p>', "search: '/2/search/xhr/',",
+           "jobs: '/2/jobs/',", "tasks: '/2/tasks/',", "schedule: '/2/schedule/',"]
+    for view in ['servers', 'tasks', 'schedule', 'settings']:
+        req(app, client, view=view, kws=dict(node=2), ins=ins)
+    req(app, client, view='jobs', kws=dict(node=1, ui='mobile'), nos='quickSearch', mobileui=True)
+
+
 # <span>Cluster Reports</span>
 # <el-tab-pane label="Get Reports" name="getreports">
 def test_cluster_reports_exists(app, client):
