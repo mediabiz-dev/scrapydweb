@@ -37,7 +37,7 @@
         <td>{{ first_selected_node }}</td>
         <td>
           <a
-          class={% if first_selected_node == node %}"state safe"{% else %}"state normal"{% endif %}
+          class={% if first_selected_node == node %}"state quiet"{% else %}"state normal"{% endif %}
           href="{{ url_stats_list[first_selected_node-1] }}"
           target={% if selected_nodes|length > 1 %}"_blank"{% else %}"_self"{% endif %}
           >{{ SCRAPYD_SERVERS[first_selected_node-1] }}</a>
@@ -57,7 +57,7 @@
         <td >{{ loop.index }}</td>
         <td>
           <a
-          class={% if loop.index == node %}"state safe"{% else %}"state normal"{% endif %}
+          class={% if loop.index == node %}"state quiet"{% else %}"state normal"{% endif %}
           href="{{ url_stats_list[loop.index-1] }}"
           target={% if selected_nodes|length > 1 %}"_blank"{% else %}"_self"{% endif %}
           >{{ SCRAPYD_SERVERS[loop.index-1] }}</a>

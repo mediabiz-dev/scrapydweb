@@ -16,7 +16,7 @@ function showCheckboxes(click_outside_close) {
     if (checked_amount == 0 && checkboxes.style.display == 'none') {
         my$('.selectBox .value').style.border = "1px solid var(--text-red)";
     } else if (checkboxes.style.display == 'none') {
-        my$('.selectBox .value').style.border = "1px solid var(--text-green)";
+        my$('.selectBox .value').style.border = "1px solid var(--accent-border)";
     } else {
         my$('.selectBox .value').style.border = "1px solid var(--text-blue)";  // blue
     }
@@ -45,7 +45,7 @@ function checkCheckboxes(SCRAPYD_SERVERS_AMOUNT) {
         goContentBottom();
     } else {
         my$('.multiselect .form-item-error').style.display = 'none';
-        my$('#checkboxes').style.border = "1px solid var(--text-green)";  // green
+        my$('#checkboxes').style.border = "1px solid var(--accent-border)";  // green
         my$('#checkboxes').style.borderTopWidth = '0';
 
         if (checked_amount == 1) {

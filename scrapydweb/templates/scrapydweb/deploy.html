@@ -241,7 +241,7 @@ var modification_times = {{ modification_times|safe }};
 const typeProjectHandler = function(e) {
   var id = e.target.id;
   if ($.trim(e.target.value)) {
-    my$('#' + id).style.border = "1px solid var(--text-green)";
+    my$('#' + id).style.border = "1px solid var(--accent-border)";
     my$('#' + id + ' ~ .form-item-error').style.display = 'none';
   } else {
     my$('#' + id).style.border = "1px solid var(--text-red)";
@@ -293,7 +293,7 @@ function checkPackageInputs() {
       my$(sel).style.border = "1px solid var(--text-red)";
       my$(sel + ' ~ .form-item-error').style.display = 'block';
     } else {
-      my$(sel).style.border = "1px solid var(--text-green)";
+      my$(sel).style.border = "1px solid var(--accent-border)";
       my$(sel + ' ~ .form-item-error').style.display = 'none';
     }
   }
@@ -324,7 +324,7 @@ function handleDropdownProjects(folder_selected) {
       }
     });
   } else {
-    my$('#content_package .value').style.border = "1px solid var(--text-green)";
+    my$('#content_package .value').style.border = "1px solid var(--accent-border)";
     my$('#content_package .icon.anchor').style.transform = 'rotate(0deg)';
     x.style.display = 'none';
   }
@@ -349,7 +349,7 @@ $(document).click(function(){
   var x = my$('.folders-content-wrap');
   if (x.style.display == 'flex') {
     x.style.display = 'none';
-    my$('#content_package .value').style.border = "1px solid var(--text-green)";
+    my$('#content_package .value').style.border = "1px solid var(--accent-border)";
     my$('#content_package .icon.anchor').style.transform = 'rotate(0deg)';
   }
   {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
@@ -430,7 +430,7 @@ function checkUploadInputs() {
       my$(sel).style.border = "1px solid var(--text-red)";
       my$(sel + ' ~ .form-item-error').style.display = 'block';
     } else {
-      my$(sel).style.border = "1px solid var(--text-green)";
+      my$(sel).style.border = "1px solid var(--accent-border)";
       my$(sel + ' ~ .form-item-error').style.display = 'none';
     }
   }

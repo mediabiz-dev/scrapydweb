@@ -157,7 +157,7 @@
     {% if SHOW_SCRAPYD_ITEMS and job['url_items'] %}
     <td><a class="state normal" target="_blank" href="{{ job['url_items'] }}">Items</a></td>
     {% endif %}
-    <td><a class="state safe" href="javascript:;" onclick="jobsXHR('{{ job['url_start'] }}', forcestop=false);">Start</a></td>
+    <td><a class="state quiet" href="javascript:;" onclick="jobsXHR('{{ job['url_start'] }}', forcestop=false);">Start</a></td>
   </tr>
 {% endfor %}
 </table>

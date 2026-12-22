@@ -11,13 +11,13 @@
     width: -moz-max-content;  /* Firefox on Ubuntu */
     height: 32px;
     align-self: center;
-    border: 1px solid var(--text-green);
+    border: 1px solid var(--accent-border);
     border-radius: 6px;
 }
 
 /* Style The Dropdown Button */
 .dropbtn {
-    color: var(--text-green);
+    color: var(--accent);
     line-height: 32px;
     padding: 0 16px;
     font-size: 16px;
