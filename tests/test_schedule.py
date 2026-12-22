@@ -33,6 +33,16 @@ def test_schedule_from_post(app, client):
             and re.search(r'id="checkbox_2".*?checked.*?/>', text, re.S))
 
 
+# Only the current node is checked by default, whatever the nodes selected in the Servers page
+def test_schedule_default_node(app, client):
+    for node, other in [(1, 2), (2, 1)]:
+        for kws in [dict(node=node), dict(node=node, add_task='True')]:
+            text, __ = req(app, client, view='schedule', kws=kws, nos="my$('#checkbox_'+n).checked")
+            assert re.search(r'id="checkbox_%s"[^>]*\schecked />' % node, text)
+            assert not re.search(r'id="checkbox_%s"[^>]*\schecked />' % other, text)
+            assert 'var default_node = %s;' % node in text  # Follows the Scrapyd server selected in the form
+
+
 # CHECK first to generate xx.pickle for RUN
 def test_check(app, client):
     upload_file_deploy(app, client, filename='ScrapydWeb_demo.egg', project=cst.PROJECT, redirect_project=cst.PROJECT)
