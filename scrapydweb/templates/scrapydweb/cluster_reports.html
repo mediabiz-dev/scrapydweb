@@ -52,9 +52,9 @@
         <em class="normal"  v-bind:style="{display: scope.row.stats_loading_display}">loading...</em>
       </template>
     </el-table-column>
-    <el-table-column prop="first_log_time" label="first_log_time" sortable align="center" min-width="145"></el-table-column>
-    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" min-width="125"></el-table-column>
-    <el-table-column prop="latest_log_time" label="latest_log_time" sortable align="center" min-width="145"></el-table-column>
+    <el-table-column prop="first_log_time" label="first_log_time" sortable align="center" min-width="142"></el-table-column>
+    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" min-width="90"></el-table-column>
+    <el-table-column prop="latest_log_time" label="latest_log_time" sortable align="center" min-width="142"></el-table-column>
 
 {% include 'scrapydweb/include_reports_template_table.html' %}
 

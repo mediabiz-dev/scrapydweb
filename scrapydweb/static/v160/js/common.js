@@ -366,3 +366,22 @@ function syncFromServersPage(SCRAPYD_SERVERS_AMOUNT){
     }
     my$('#syncFromServersPage').checked = false;
 }
+
+
+// '2019-01-01 00:00:01.123456+08:00' -> '01-01 00:00:01', other texts as they are
+function withoutYear(time) {
+    return time.replace(/^\d{4}-(\d\d-\d\d \d\d:\d\d:\d\d).*$/, '$1');
+}
+
+
+// Keeps the table of the page within the window when it is resized or moved to another screen
+var windowHeight = window.innerHeight;
+window.addEventListener('resize', function() {
+    if (window.vm && vm.maxHeight) {
+        vm.maxHeight += window.innerHeight - windowHeight;
+        if (vm.fitTable) {
+            vm.fitTable();
+        }
+    }
+    windowHeight = window.innerHeight;
+});

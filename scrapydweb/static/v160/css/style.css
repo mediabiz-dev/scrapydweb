@@ -473,6 +473,12 @@ table>tbody tr:last-child {
     word-break: break-word;
 }
 
+/* The tables of the Jobs and Timer Tasks pages in narrow windows, see fitTable */
+.el-table.compact .state {padding: 3px 6px;}
+.el-table.compact th > .cell {white-space: nowrap;}
+.el-table.compact .caret-wrapper {width: 14px;}
+.el-table.compact .sort-caret {left: 2px;}
+
 .state:hover,
 .button:hover {
     opacity: 0.7;

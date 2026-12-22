@@ -1,9 +1,20 @@
 <style>
+/* The number of selected rows, right above their checkboxes, then what to do with them */
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.table-toolbar .el-button {margin: 0;}
+.table-toolbar .reset-filters {margin-left: auto;}
 .bulk-count {
-  display: inline-block;
-  min-width: 90px;
-  margin: 0 10px;
+  min-width: 84px;
+  padding-left: 11px;
+  color: var(--text-strong);
   font-size: 14px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .bulk-confirm ul {margin: 8px 0;}
