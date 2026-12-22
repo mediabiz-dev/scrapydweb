@@ -392,6 +392,8 @@ print(get_localzone())</pre>
     <form id="form_run_spider" method="post" action="{{ url_schedule_run }}" enctype="multipart/form-data">
       <input type="text" name="filename" hidden />
     {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
+  {# Only the current node by default, 'Sync from Servers page' checks the nodes selected there #}
+  {% set selected_nodes = selected_nodes or [first_selected_node] %}
   {% include 'scrapydweb/include_multinodes_checkboxes.html' %}
     {% endif %}
     </form>
@@ -426,23 +428,6 @@ $('.multiselect').click(function(e){
 
 // Put off
 window.onload = function(){
-  {% if selected_nodes == [] %}
-  if (window.localStorage && JSON.parse(localStorage.getItem('nodesSelected') || "[]").length != 0) {
-    var nodesSelected = JSON.parse(localStorage.getItem('nodesSelected') || "[]");
-    var nodesSelected_new = [];
-    for (var idx in nodesSelected) {
-      try {
-        var n = nodesSelected[idx];
-        my$('#checkbox_'+n).checked = true;
-        nodesSelected_new.push(n);
-      } catch(err) {console.log(err);}
-    }
-  } else {
-    //my$('#checkbox_'+{{ node }}).checked = true;
-    my$('#checkbox_'+{{ first_selected_node }}).checked = true;
-  }
-  {% endif %}
-
   $('#checkAll').click(function () {
     $('#checkboxes input:checkbox').not(this).prop('checked', this.checked);
     my$('#checkCurrent').checked = false;
@@ -466,6 +451,20 @@ window.onload = function(){
   });
 
   checkCheckboxes({{ SCRAPYD_SERVERS_AMOUNT }}); //For navigate back
+}
+
+
+// The node checked by default follows the Scrapyd server selected in the form,
+// unless other nodes have been checked since then
+var default_node = {{ first_selected_node }};
+function checkDefaultNode(node) {
+  var checked = $('#nodes_checkboxes input:checked');
+  if (checked.length == 1 && checked.attr('name') == default_node) {
+    $('#checkboxes input:checkbox').prop('checked', false);
+    my$('#checkbox_'+node).checked = true;
+    checkCheckboxes({{ SCRAPYD_SERVERS_AMOUNT }});
+  }
+  default_node = node;
 }
 {% endif %}
 
@@ -749,6 +748,11 @@ var Main = {
       this.form.selectedProject = undefined;
       this.form.selectedVersion = undefined;
       this.form.selectedSpider = undefined;
+      {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
+      if (!this.form.task_id) {  // Not when editing a task
+        checkDefaultNode(this.SCRAPYD_SERVERS.indexOf(this.form.selectedSCRAPYD_SERVER)+1);
+      }
+      {% endif %}
     },
 
     //cba: visible-change callback arg, true when select options displayed, else false
