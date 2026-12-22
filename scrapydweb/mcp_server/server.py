@@ -82,6 +82,12 @@ def create_mcp_server(app):
     def list_timer_tasks(
         project: Annotated[str | None, Field(description="Only the tasks of this project.")] = None,
         spider: Annotated[str | None, Field(description="Only the tasks of this spider.")] = None,
+        search: Annotated[str | None, Field(
+            description="Only the tasks with each of these words in their name, spider, project or nodes, "
+                        "ignoring case, e.g. 'netflix us'.")] = None,
+        task_id: Annotated[int | None, Field(
+            description="Only this task, with the job that its last run started on each node, or the error, "
+                        "in last_run.nodes.")] = None,
         limit: Limit = operations.DEFAULT_PAGE_SIZE,
         offset: Offset = 0,
     ) -> dict[str, Any]:
@@ -89,7 +95,8 @@ def create_mcp_server(app):
         (scheduled, paused or finished), next run time, and the result of their last run.
         Returns a page of the tasks by ID: total is the number of matching tasks,
         next_offset is null on the last page."""
-        return run(operations.list_timer_tasks, project=project, spider=spider, limit=limit, offset=offset)
+        return run(operations.list_timer_tasks, project=project, spider=spider, search=search, task_id=task_id,
+                   limit=limit, offset=offset)
 
     @mcp.tool(annotations=WRITE)
     def fire_timer_task(
@@ -110,6 +117,9 @@ def create_mcp_server(app):
             description="One of 'running', 'pending', 'finished' or 'all'.")] = 'running',
         project: Annotated[str | None, Field(description="Only the jobs of this project.")] = None,
         spider: Annotated[str | None, Field(description="Only the jobs of this spider.")] = None,
+        job: Annotated[str | None, Field(
+            description="Only the jobs whose ID is this or starts with it, "
+                        "e.g. 'task_<name of the task>_' for the runs of a timer task.")] = None,
         limit: Limit = operations.DEFAULT_PAGE_SIZE,
         offset: Offset = 0,
     ) -> dict[str, Any]:
@@ -118,7 +128,7 @@ def create_mcp_server(app):
         Returns their project, spider, job ID, pid, start/end time, runtime, pages and items.
         Returns a page of the jobs, pending first, then running and finished ones, the latest started first:
         total is the number of matching jobs, next_offset is null on the last page."""
-        return run(operations.list_jobs, nodes=nodes, status=status, project=project, spider=spider,
+        return run(operations.list_jobs, nodes=nodes, status=status, project=project, spider=spider, job=job,
                    limit=limit, offset=offset)
 
     @mcp.tool(annotations=DESTRUCTIVE)
