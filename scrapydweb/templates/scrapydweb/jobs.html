@@ -70,14 +70,14 @@
     <el-table-column type="selection" align="center" :reserve-selection="true"></el-table-column>
     <el-table-column prop="index" label="Index" sortable align="center" width="50"></el-table-column>
     <!-- 'abcdefghi0abcdefghi0' -->
-    <el-table-column prop="project" label="Project" sortable show-overflow-tooltip align="center" width="150" column-key="project" :filters="[]" :render-header="renderFilterHeader">
+    <el-table-column prop="project" label="Project" sortable show-overflow-tooltip align="center" min-width="150" column-key="project" :filters="[]" :render-header="renderFilterHeader">
       <template slot-scope="scope"><span :style="{ color: scope.row.pending_color }">{{scope.row.project}}</span></template>
     </el-table-column>
-    <el-table-column prop="spider" label="Spider" sortable show-overflow-tooltip align="center" width="150" column-key="spider" :filters="[]" :render-header="renderFilterHeader">
+    <el-table-column prop="spider" label="Spider" sortable show-overflow-tooltip align="center" min-width="150" column-key="spider" :filters="[]" :render-header="renderFilterHeader">
       <template slot-scope="scope"><span :style="{ color: scope.row.pending_color }">{{scope.row.spider}}</span></template>
     </el-table-column>
     <!-- 'task_123456_2019-01-01T00_00_01' -->
-    <el-table-column prop="job" label="Job" sortable show-overflow-tooltip :sort-method="sortJobWithTask" :sort-orders="sortOrders" align="center" width="215" column-key="job" :filters="[]" :render-header="renderFilterHeader">
+    <el-table-column prop="job" label="Job" sortable show-overflow-tooltip :sort-method="sortJobWithTask" :sort-orders="sortOrders" align="center" min-width="215" column-key="job" :filters="[]" :render-header="renderFilterHeader">
       <template slot-scope="scope"><span :style="{ color: scope.row.pending_color }">{{scope.row.job}}</span></template>
     </el-table-column>
     <el-table-column prop="pages" label="Pages" sortable :sort-method="sortPages" :sort-orders="sortOrders" align="center" width="80">
@@ -100,16 +100,16 @@
       </template>
     </el-table-column>
 
-    <el-table-column prop="start" label="Start" sortable :sort-method="sortStart" :sort-orders="sortOrders" align="center" width="145" column-key="start" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
+    <el-table-column prop="start" label="Start" sortable :sort-method="sortStart" :sort-orders="sortOrders" align="center" min-width="145" column-key="start" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
     <!-- 16 days, 20:09:24 -->
-    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" width="125"></el-table-column>
-    <el-table-column prop="finish" label="Finish" sortable :sort-orders="sortOrders" align="center" width="145" column-key="finish" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
-    <el-table-column prop="update_time" label="Update time" sortable :sort-orders="sortOrders" align="center" width="145"></el-table-column>
+    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" min-width="125"></el-table-column>
+    <el-table-column prop="finish" label="Finish" sortable :sort-orders="sortOrders" align="center" min-width="145" column-key="finish" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
+    <el-table-column prop="update_time" label="Update time" sortable :sort-orders="sortOrders" align="center" min-width="145"></el-table-column>
     <el-table-column prop="pid" label="PID" sortable :sort-method="sortPID" :sort-orders="sortOrders" align="center" width="70">
       <template slot-scope="scope"><span :style="{ color: scope.row.pid_color }">{{scope.row.pid}}</span></template>
     </el-table-column>
 
-    <el-table-column prop="links" label="Links" sortable align="center" width="195" :sort-method="sortByIndex">
+    <el-table-column prop="links" label="Links" sortable align="center" min-width="195" :sort-method="sortByIndex">
       <template slot-scope="scope">
         <a :class="scope.row.stats_class" :style="{ display: scope.row.pending_display }" :href="scope.row.url_utf8" target="_blank">Log</a>
         <a :class="scope.row.stats_class" :style="{ display: scope.row.pending_display }" :href="scope.row.url_source" target="_blank">Source</a>
@@ -232,7 +232,7 @@ var Main = {
         items_display: {% if SHOW_SCRAPYD_ITEMS and job.url_items %}''{% else %}'none'{% endif %},
 
         action: {% if job.finish %}'Start'{% elif job.pid %}'Stop'{% else %}'Cancel'{% endif %},
-        action_class: {% if job.finish %}'state safe'{% elif job.pid %}'state danger'{% else %}'state warning'{% endif %},
+        action_class: {% if job.finish %}'state quiet'{% elif job.pid %}'state danger'{% else %}'state warning'{% endif %},
         url_action: '{{ job.url_action }}',
         url_multinode: '{{ job.url_multinode }}',
 

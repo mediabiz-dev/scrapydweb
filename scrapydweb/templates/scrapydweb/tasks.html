@@ -126,10 +126,10 @@ window.onload = function(){
     </el-table-column>
 
     <el-table-column prop="id" label="Task #" sortable align="center" width="95" column-key="task" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
-    <el-table-column prop="name" label="Name" sortable show-overflow-tooltip align="center" width="100" column-key="name" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
-    <el-table-column prop="project" label="Project" sortable show-overflow-tooltip align="center" width="150" column-key="project" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
-    <el-table-column prop="spider" label="Spider" sortable show-overflow-tooltip align="center" width="150" column-key="spider" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
-    <el-table-column prop="selected_nodes_str" label="Nodes" sortable show-overflow-tooltip align="center" width="200" column-key="node" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
+    <el-table-column prop="name" label="Name" sortable show-overflow-tooltip align="center" min-width="100" column-key="name" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
+    <el-table-column prop="project" label="Project" sortable show-overflow-tooltip align="center" min-width="150" column-key="project" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
+    <el-table-column prop="spider" label="Spider" sortable show-overflow-tooltip align="center" min-width="150" column-key="spider" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
+    <el-table-column prop="selected_nodes_str" label="Nodes" sortable show-overflow-tooltip align="center" min-width="200" column-key="node" :filters="[]" :render-header="renderFilterHeader"></el-table-column>
     <!-- default-sort would cause background color of the buttons flash once -->
     <el-table-column prop="status" label="Status" sortable :sort-orders="sortOrders" align="center" :sort-by=['status','id'] width="85">
       <template slot-scope="scope">
@@ -138,13 +138,13 @@ window.onload = function(){
         </label>
       </template>
     </el-table-column>
-    <el-table-column prop="actions" label="Actions" sortable :sort-by=['index'] align="right" width="180">
+    <el-table-column prop="actions" label="Actions" sortable :sort-by=['index'] align="right" min-width="180">
       <template slot-scope="scope">
         <label title="">
           <a class="state warning" :style="{ display: scope.row.display_recreate }" @click="handleStatusClick(scope.row.url_recreate)">Start</a>
         </label>
         <label title="click to fire the task right now">
-          <a class="state safe" :style="{ display: scope.row.display_fire }" @click="handleStatusClick(scope.row.url_fire)">Fire</a>
+          <a class="state quiet" :style="{ display: scope.row.display_fire }" @click="handleStatusClick(scope.row.url_fire)">Fire</a>
         </label>
         <label :title="scope.row.action_label">
           <a :class="scope.row.action_class" @click="handleStatusClick(scope.row.url_action)">{{scope.row.action}}</a>
@@ -154,7 +154,7 @@ window.onload = function(){
         </label>
       </template>
     </el-table-column>
-    <el-table-column prop="prev_run_result" label="Prev run result" sortable align="center" :sort-method="sortPrevRunResult" :sort-orders="sortOrders" width="175">
+    <el-table-column prop="prev_run_result" label="Prev run result" sortable align="center" :sort-method="sortPrevRunResult" :sort-orders="sortOrders" min-width="175">
       <template slot-scope="scope">
         <label :title="scope.row.prev_run_result_label">
           <a :class="scope.row.prev_run_result_class" :href="scope.row.url_prev_run_result" :target="scope.row.prev_run_result_target">
@@ -168,7 +168,7 @@ window.onload = function(){
     </el-table-column>
     <!-- with jitter: 2019-01-01 00:00:01.123456+08:00 -->
     <!-- Click the DISABLED button first -->
-    <el-table-column prop="next_run_time" label="Next run time" sortable align="center" width="240"  column-key="hour" :filters="[]" :render-header="renderFilterHeader">
+    <el-table-column prop="next_run_time" label="Next run time" sortable align="center" min-width="240"  column-key="hour" :filters="[]" :render-header="renderFilterHeader">
       <template slot-scope="scope"><span :style="{ color: scope.row.next_run_time_color }">{{scope.row.next_run_time}}</span></template>
     </el-table-column>
     <el-table-column prop="task_results" label="Task results" sortable min-width="110" align="left" :sort-method="sortTaskResults" :sort-orders="sortOrders">
