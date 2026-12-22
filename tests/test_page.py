@@ -93,12 +93,22 @@ def test_switch_node_skip(app, client):
 # The values checked are kept in the query of the URL by column-key, the views ignoring them.
 def test_column_filters(app, client):
     ins = ['<span class="column-filter">{{label}}<el-popover', '{{option}}</el-checkbox>',
-           'columnFiltersMixin(FILTER_COLUMNS),', ':data="filteredTableData"']
+           'columnFiltersMixin(FILTER_COLUMNS),', ':data="filteredTableData"',
+           '@keydown.down.prevent="move(1)"', '@keydown.enter.native.prevent="toggleActive"']
     column = 'column-key="%s" :filters="[]" :render-header="renderFilterHeader"'
     req(app, client, view='tasks', kws=dict(node=1, spider='s', hour='09h'),
         ins=ins + [column % key for key in ['task', 'name', 'project', 'spider', 'node', 'hour']])
     req(app, client, view='jobs', kws=dict(node=1, style='database', spider='s', job='j'),
         ins=ins + [column % key for key in ['project', 'spider', 'job', 'start', 'finish']] + ['deleteRow(scope.row)'])
+
+
+# The dropdowns of the Run Spider page with the options narrowed down by typing
+def test_search_select(app, client):
+    text, __ = req(app, client, view='schedule', kws=dict(node=1), ins="Vue.component('search-select', {")
+    for name in ['node', 'projects', 'versions', 'spiders']:
+        assert '<search-select id="%s"' % name in text
+    assert text.count('</search-select>') == 4
+    assert text.index("Vue.component('search-select'") < text.index("$mount('#app')")
 
 
 # The count of the rows selected, the bulk actions and the dialog with their results
