@@ -17,6 +17,19 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* On phones, the actions in rows of three below the count and the reset button */
+@media (max-width: 760px) {
+  .bulk-count {
+    flex: 1 1 calc(100% - 150px);
+    min-width: 0;
+  }
+  .table-toolbar .reset-filters {order: 1;}
+  .table-toolbar .el-button:not(.reset-filters) {
+    order: 2;
+    flex: 1 0 30%;
+  }
+  .table-toolbar .el-button {padding: 10px 12px;}
+}
 .bulk-confirm ul {margin: 8px 0;}
 .bulk-confirm li {
   overflow: hidden;
