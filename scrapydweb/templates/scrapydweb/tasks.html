@@ -56,6 +56,7 @@ window.onload = function(){
 <div id="app">
 <template>
   <el-button @click="clearFilters">Reset filters</el-button>
+  <span class="bulk-count">{{selectedLabel}}</span>
   <el-button @click="bulkAction('resume')">RESUME selected</el-button>
   <el-button @click="bulkAction('pause')">PAUSE selected</el-button>
   <el-button @click="bulkAction('recreate')">START selected</el-button>
@@ -75,6 +76,7 @@ window.onload = function(){
 
     highlight-current-row
     @current-change="handleSelectRow"
+    @selection-change="handleSelectionChange"
   >
     <!-- :size=`mini` -->
     <!-- default-sort would cause background color of the buttons flash once -->
@@ -194,6 +196,7 @@ window.onload = function(){
     @current-change="handleCurrentChange"
   >
   </el-pagination>
+  <bulk-results v-if="bulk" :bulk="bulk" @close="closeBulk"></bulk-results>
 </template>
 </div>
 
@@ -203,6 +206,7 @@ window.onload = function(){
 
 
 {% include 'scrapydweb/include_column_filters.html' %}
+{% include 'scrapydweb/include_bulk_actions.html' %}
 
 <script>
 // test name and settings_arguments:  'c:/a\r\n\u\t"\\
@@ -221,8 +225,112 @@ const FILTER_COLUMNS = {
   },
 };
 
+const SCHEDULER_ENABLED = {% if scheduler_action_button == 'ENABLED' %}true{% else %}false{% endif %};
+const FOLLOW_INTERVAL = 2000;
+const FOLLOW_TIMEOUT = 60000;  // since the last news of any of the tasks followed
+const FOLLOW_BATCH = 100;  // the tasks queried at once
+
+// Fired tasks run in the background: follows them until their jobs are started on all of their nodes
+async function followFiredTasks(bulk, entries) {
+  if (!SCHEDULER_ENABLED) {
+    entries.forEach(entry => Object.assign(entry, {state: 'late', message: 'Fired, but the scheduler is DISABLED'}));
+    return;
+  }
+  let running = entries;
+  let lastNews = Date.now();
+  while (this.bulk === bulk && running.length && Date.now() - lastNews < FOLLOW_TIMEOUT) {
+    await new Promise(resolve => setTimeout(resolve, FOLLOW_INTERVAL));
+    for (let i = 0; i < running.length; i += FOLLOW_BATCH) {
+      const batch = new Map(running.slice(i, i + FOLLOW_BATCH).map(entry => [entry.row.id, entry]));
+      let tasks = [];
+      try {
+        const query = new URLSearchParams([...batch.keys()].map(id => ['task_id', id]));
+        tasks = (await (await fetch('{{ url_tasks_query }}?' + query)).json()).tasks || [];
+      } catch (err) {
+        console.log(err);  // queried again in the next round
+      }
+      for (const {task_id, last_run} of tasks) {
+        const entry = batch.get(task_id);
+        if (!last_run || last_run.task_result_id <= entry.response.prev_task_result_id) {
+          continue;
+        }
+        const {pass_count, fail_count} = last_run;
+        const nodes = pass_count + fail_count;
+        if (nodes || !entry.link) {
+          lastNews = Date.now();
+        }
+        entry.link = `${entry.row.url_task_results}${last_run.task_result_id}/`;
+        if (!nodes) {
+          entry.message = 'Starting its jobs';
+        } else if (fail_count) {
+          Object.assign(entry, {state: 'failed', message: `Failed to start on ${fail_count} of ${nodes} nodes`});
+        } else {
+          Object.assign(entry, {state: 'ok', message: `Started on ${nodes} node${nodes === 1 ? '' : 's'}`});
+        }
+      }
+    }
+    running = running.filter(entry => entry.state === 'running');
+  }
+  running.forEach(entry => Object.assign(entry, {
+    state: 'late',
+    message: entry.link ? 'Still starting its jobs' : 'Has not run yet: still queued, or skipped, see the history',
+    link: entry.link || entry.row.url_task_results,
+  }));
+}
+
+const BULK_ACTIONS = {
+  resume: {
+    label: 'RESUME',
+    skip: row => ({Running: 'Not paused', Finished: 'Finished, START it instead'})[row.status],
+    url: row => row.url_status,
+    done: 'Resumed',
+  },
+  pause: {
+    label: 'PAUSE',
+    skip: row => ({Paused: 'Already paused', Finished: 'Already finished'})[row.status],
+    url: row => row.url_status,
+    done: 'Paused',
+  },
+  recreate: {
+    label: 'START',
+    skip: row => ({Running: 'Already running', Paused: 'Paused, RESUME it instead'})[row.status],
+    url: row => row.url_recreate,
+    done: 'Started',
+  },
+  remove: {
+    label: 'STOP',
+    confirm: 'They will not run again until you START them.',
+    skip: row => ({Finished: 'Already finished'})[row.status],
+    url: row => row.url_action,
+    done: 'Stopped',
+  },
+  fire: {
+    label: 'FIRE',
+    confirm: SCHEDULER_ENABLED ? 'Their spiders will run right now.'
+      : 'The scheduler is DISABLED: nothing will run until you enable it.',
+    skip: row => ({Paused: 'Paused, RESUME it first', Finished: 'Finished, START it first'})[row.status],
+    url: row => row.url_fire,
+    done: 'Fired, waiting for it to run',
+    follow: followFiredTasks,
+  },
+  delete: {
+    label: 'DELETE',
+    confirm: 'Their results will be deleted too. This cannot be undone.',
+    skip: row => row.status == 'Finished' ? '' : 'Not finished, STOP it first',
+    url: row => row.url_action,
+    done: 'Deleted',
+  },
+};
+
 var Main = {
-  mixins: [columnFiltersMixin(FILTER_COLUMNS)],
+  mixins: [
+    columnFiltersMixin(FILTER_COLUMNS),
+    bulkActionsMixin({
+      itemName: 'timer task',
+      rowName: row => `#${row.id} ${row.name || row.spider} (${row.selected_nodes_str})`,
+      actions: BULK_ACTIONS,
+    }),
+  ],
   data() {
     return {
       size: {% if tasks.per_page > 10 %}'mini'{% else %}'—'{% endif %},  // — | medium | small | mini
@@ -396,34 +504,6 @@ var Main = {
         return a.run_times > b.run_times ? 1 : -1;
       }
     },
-    // TODO: delete once the bulkAction below is tested
-    // bulkAction(action) {
-    //     let selected_task_urls = vm.$refs.multipleTable.selection.map(row => [row.url_status, row.url_recreate, row.url_action, row.url_delete, row.url_fire]).flat().filter(str => str && str.length > 0);
-    //     let to_fetch = selected_task_urls.filter(url => url.indexOf(action) > -1);
-    //
-    //
-    //     Promise.all(to_fetch.map(url => fetch(url))).then(responses => {
-    //         if (responses.length > 0)
-    //             window.location.reload();
-    //     })
-    // }
-
-    bulkAction(action) {
-        console.log('Initiating bulk action: ' + action);
-
-        let selectedRows = vm.$refs.multipleTable.selection;
-        let selectedTaskUrls = selectedRows.map(row => [row.url_status, row.url_recreate, row.url_action, row.url_delete, row.url_fire]).flat();
-        let toFetch = selectedTaskUrls.filter(url => url && url.length > 0 && url.includes(action));
-        console.log('selectedRows:', selectedRows);
-        console.log('selectedTaskUrls:', selectedTaskUrls);
-        console.log('toFetch:', toFetch);
-
-        Promise.all(toFetch.map(url => fetch(url))).then(responses => {
-            if (responses.length > 0)
-                window.location.reload();
-        });
-    }
-
   }
 }
 var Ctor = Vue.extend(Main);

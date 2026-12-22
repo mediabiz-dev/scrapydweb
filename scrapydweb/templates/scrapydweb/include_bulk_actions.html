@@ -1,0 +1,208 @@
+<style>
+.bulk-count {
+  display: inline-block;
+  min-width: 90px;
+  margin: 0 10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.bulk-confirm ul {margin: 8px 0;}
+.bulk-confirm li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bulk-confirm .bulk-warning {color: #f56c6c;}
+.bulk-results {
+  max-height: 60vh;
+  overflow-y: auto;
+  border-top: 1px solid #ebeef5;
+}
+.bulk-results li {
+  display: flex;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid #ebeef5;
+  line-height: 20px;
+}
+.bulk-results li > * {margin-right: 12px;}
+.bulk-state {
+  flex: 0 0 80px;
+  font-weight: bold;
+  color: #909399;
+}
+.bulk-state.ok {color: #67c23a;}
+.bulk-state.failed {color: #f56c6c;}
+.bulk-state.running, .bulk-state.late {color: #e6a23c;}
+.bulk-name {flex: 0 0 45%; overflow-wrap: anywhere;}
+.bulk-message {flex: 1; overflow-wrap: anywhere;}
+</style>
+
+<script>
+const BULK_CONCURRENCY = 10;  // the requests sent at once
+const BULK_STATES = {ok: 'OK', failed: 'Failed', skipped: 'Skipped', late: 'No news', running: 'In progress', waiting: 'Waiting'};
+
+// What happened to every row of a bulk action
+Vue.component('bulk-results', {
+  props: {bulk: Object},
+  computed: {
+    totals() {
+      return Object.entries(BULK_STATES).map(([state, label]) => {
+        const count = this.bulk.entries.filter(entry => entry.state === state).length;
+        return count ? `${count} ${label}` : '';
+      }).filter(Boolean).join(', ');
+    },
+    // In the order of the selection until all of them are done, then the ones that need a look come first
+    shownEntries() {
+      if (this.bulk.sending || this.bulk.following) {
+        return this.bulk.entries;
+      }
+      const order = ['failed', 'late', 'skipped', 'ok'];
+      return this.bulk.entries.slice().sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state));
+    },
+  },
+  methods: {
+    stateLabel(state) {
+      return BULK_STATES[state];
+    },
+    close() {
+      this.$emit('close');
+    },
+  },
+  template: `
+    <el-dialog visible append-to-body top="8vh" width="800px" :title="bulk.label + ': ' + totals" :before-close="close"
+      :close-on-click-modal="false" :close-on-press-escape="!bulk.sending" :show-close="!bulk.sending">
+      <ul class="bulk-results">
+        <li v-for="entry in shownEntries" :key="entry.row.id">
+          <span :class="['bulk-state', entry.state]">{{stateLabel(entry.state)}}</span>
+          <span class="bulk-name">{{entry.name}}</span>
+          <span class="bulk-message">{{entry.message}}</span>
+          <a v-if="entry.link" class="link" target="_blank" :href="entry.link">Results</a>
+        </li>
+      </ul>
+      <span slot="footer">
+        <el-button v-if="bulk.sending" :disabled="bulk.cancelled" @click="bulk.cancelled = true">Cancel the rest</el-button>
+        <el-button v-else type="primary" @click="close">Close</el-button>
+      </span>
+    </el-dialog>`,
+});
+
+// Counts the rows selected in the table and runs an action on them, showing what happened to each one.
+// Goes along with columnFiltersMixin, since the rows hidden by its filters stay selected.
+// itemName: 'job'
+// rowName: a function returning the name of a row
+// actions, by name:
+//   label: 'STOP'
+//   confirm: what to know before running it, asked only if set
+//   skip: a function returning why a row can't take the action, or nothing if it can
+//   url: a function returning the URL to post to for a row
+//   done: the message of a row that took the action
+//   check: optional, a function returning why the action had no effect, given the JSON replied
+//   follow: optional, an async function given the bulk action and the entries that took it, still in progress,
+//     to follow them until they are done
+function bulkActionsMixin({itemName, rowName, actions}) {
+  const countItems = count => `${count} ${itemName}${count === 1 ? '' : 's'}`;
+
+  return {
+    data() {
+      return {
+        selectedRows: [],
+        bulk: null,  // the bulk action shown in the dialog
+      };
+    },
+
+    computed: {
+      selectedLabel() {
+        const hidden = this.selectedRows.filter(row => !this.passesFilters(row)).length;
+        return `${this.selectedRows.length} selected` + (hidden ? ` (${hidden} hidden by the filters)` : '');
+      },
+    },
+
+    methods: {
+      handleSelectionChange(rows) {
+        this.selectedRows = rows;
+      },
+
+      async bulkAction(actionName) {
+        const action = actions[actionName];
+        if (!this.selectedRows.length) {
+          this.$message(`Select some ${itemName}s in the table first`);
+          return;
+        }
+        const entries = this.selectedRows.map(row => {
+          const reason = action.skip(row);
+          return {row: row, name: rowName(row), state: reason ? 'skipped' : 'waiting', message: reason || '',
+                  link: '', response: null};
+        });
+        const queue = entries.filter(entry => entry.state === 'waiting');
+        if (queue.length && action.confirm && !await this.confirmBulkAction(action, queue, entries.length - queue.length)) {
+          return;
+        }
+
+        const bulk = {label: action.label, entries: entries, sending: true, following: false, cancelled: false,
+                      changed: queue.length > 0};
+        this.bulk = bulk;
+        const sendQueued = async () => {
+          while (queue.length && !bulk.cancelled) {
+            await this.sendBulkRequest(action, queue.shift());
+          }
+        };
+        await Promise.all(Array.from({length: BULK_CONCURRENCY}, sendQueued));
+        queue.forEach(entry => Object.assign(entry, {state: 'skipped', message: 'Cancelled'}));
+
+        const running = entries.filter(entry => entry.state === 'running');
+        bulk.following = running.length > 0;
+        bulk.sending = false;
+        if (bulk.following) {
+          await action.follow.call(this, bulk, running);
+          bulk.following = false;
+        }
+      },
+
+      confirmBulkAction(action, entries, skippedCount) {
+        const h = this.$createElement;
+        const names = entries.slice(0, 5).map(entry => h('li', entry.name));
+        if (entries.length > names.length) {
+          names.push(h('li', `and ${entries.length - names.length} more`));
+        }
+        const hiddenCount = entries.filter(entry => !this.passesFilters(entry.row)).length;
+        const message = h('div', {class: 'bulk-confirm'}, [
+          h('p', action.confirm),
+          h('ul', names),
+          hiddenCount ? h('p', {class: 'bulk-warning'}, `${hiddenCount} of these ${hiddenCount === 1 ? 'is' : 'are'} hidden by the filters.`) : null,
+          skippedCount ? h('p', `Another ${skippedCount} will be skipped.`) : null,
+        ]);
+        return this.$confirm(message, `${action.label} ${countItems(entries.length)}?`,
+                             {confirmButtonText: action.label, cancelButtonText: 'Cancel'}).then(() => true, () => false);
+      },
+
+      async sendBulkRequest(action, entry) {
+        try {
+          const response = await fetch(action.url(entry.row), {method: 'POST'});
+          if (!response.ok) {
+            throw new Error(`Got code ${response.status}, check out the log of ScrapydWeb`);
+          }
+          entry.response = await response.json();
+          if (entry.response.status !== 'ok') {
+            throw new Error(entry.response.message || entry.response.tip || `Got status ${entry.response.status}`);
+          }
+          const noEffect = action.check && action.check(entry.response);
+          Object.assign(entry, noEffect ? {state: 'skipped', message: noEffect}
+            : {state: action.follow ? 'running' : 'ok', message: action.done});
+        } catch (err) {
+          Object.assign(entry, {state: 'failed', message: err.message});
+        }
+      },
+
+      closeBulk() {
+        const changed = this.bulk.changed;
+        this.bulk = null;
+        if (changed) {  // reloaded even if all of them failed, the rows shown being outdated then
+          showLoader();
+          location.reload();
+        }
+      },
+    },
+  };
+}
+</script>
