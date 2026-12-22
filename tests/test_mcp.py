@@ -115,9 +115,11 @@ def test_mcp_over_http(app, mcp_url):
                 fake_job = dict(node='fake-node', project='p', spider='s', job='j')
                 return (await client.list_tools(),
                         await client.call_tool('list_nodes', {}),
-                        await client.call_tool('get_job_stats', fake_job))
+                        await client.call_tool('get_job_stats', fake_job),
+                        await client.call_tool('list_timer_tasks', dict(search='no-such-task', task_id=1)),
+                        await client.call_tool('list_jobs', dict(nodes=[1], status='all', job='no-such-job')))
 
-    tools, nodes, error = asyncio.run(main())
+    tools, nodes, error, tasks, jobs = asyncio.run(main())
     assert sorted(tool.name for tool in tools.tools) == sorted(TOOLS)
     assert all(tool.description for tool in tools.tools)
     assert [tool.annotations.read_only_hint for tool in tools.tools if tool.name == 'list_nodes'] == [True]
@@ -125,6 +127,8 @@ def test_mcp_over_http(app, mcp_url):
     assert not nodes.is_error
     assert [n['node'] for n in nodes.structured_content['nodes']] == [1, 2]
     assert error.is_error and "Node 'fake-node' not found" in error.content[0].text
+    assert not tasks.is_error and tasks.structured_content['tasks'] == []
+    assert not jobs.is_error and jobs.structured_content['jobs'] == []
 
 
 def test_mcp_metrics(app):
@@ -268,6 +272,11 @@ def test_list_jobs_pages(app, client, monkeypatch):
         assert page(spider='s1', limit=2, offset=2) == (5, 2, 4, ['finished_newer', 'finished_older'])
         assert page(status='running') == (1, 0, None, ['running1'])
         assert page(status='pending') == (2, 0, None, ['pending1', 'pending2'])
+        assert page(job='finished_newer') == (1, 0, None, ['finished_newer'])
+        assert page(job='finished_', limit=2) == (4, 0, 2, ['finished_newer', 'finished_s2'])
+        assert page(job='finished_', status='running') == (0, 0, None, [])
+        # Neither a part of the ID nor a wildcard
+        assert page(job='newer')[0] == page(job='finished%')[0] == page(job='_')[0] == 0
 
         jobs = {job['job']: job for job in run(app, operations.list_jobs, nodes=[1], status='all',
                                                project=project)['jobs']}
@@ -297,7 +306,7 @@ def test_list_timer_tasks_pages(app):
     with app.app_context():
         tasks = [Task(name=name, trigger='cron', project='mcp_page_project', version='v',
                       spider='s1' if name != names[1] else 's2', jobid='j', settings_arguments='{}',
-                      selected_node_names='[]', year='2036', month='*', day='*', week='*', day_of_week='*',
+                      selected_node_names='["Node-%s"]' % name[-1], year='2036', month='*', day='*', week='*', day_of_week='*',
                       hour='*', minute='*', second='0', jitter=0, coalesce='True', max_instances=1)
                  for name in names]
         db.session.add_all(tasks)
@@ -313,6 +322,13 @@ def test_list_timer_tasks_pages(app):
         assert page(limit=2) == (3, 2, names[:2])
         assert page(limit=2, offset=2) == (3, None, names[2:])
         assert page(spider='s1') == (2, None, [names[0], names[2]])
+        assert page(search='mcp_page_task') == page(search=' ') == (3, None, names)
+        assert page(search='mcp_page_task', limit=2, offset=2) == (3, None, names[2:])
+        assert page(search='S1 node-2') == page(search='TASK_2 s1') == (1, None, [names[2]])
+        assert page(search='s2', spider='s1')[0] == page(search='s1 s2')[0] == 0
+        assert page(search='mcp%task')[0] == page(search='mcppage_task')[0] == page(search='mcp__age')[0] == 0
+        assert page(task_id=task_ids[1]) == (1, None, [names[1]])
+        assert page(task_id=0) == page(task_id=cst.BIGINT) == (0, None, [])
         with pytest.raises(ToolError, match="limit should be between 1 and"):
             page(limit=operations.MAX_PAGE_SIZE + 1)
     finally:
@@ -357,7 +373,22 @@ def test_timer_task(app, client):
         assert result['nodes'][0]['status'] == 'ok' and result['nodes'][0]['result'].startswith('task_%s' % name)
 
         task = run(app, operations.list_timer_tasks, project=project)['tasks'][0]
-        assert task['last_run']['task_result_id'] == result['task_result_id']
+        assert task['last_run']['task_result_id'] == result['task_result_id'] and 'nodes' not in task['last_run']
+        task = run(app, operations.list_timer_tasks, task_id=task_id)['tasks'][0]
+        assert task['last_run']['nodes'] == result['nodes']
+        jobs = run(app, operations.list_jobs, nodes=[1], status='all', job=result['nodes'][0]['result'])['jobs']
+        assert [job['job'] for job in jobs] == [result['nodes'][0]['result']]
+
+        # The run started without waiting for it is found with the task_id given in the tip
+        result = run(app, operations.fire_timer_task, task_id)
+        assert "list_timer_tasks with task_id=%s " % task_id in result['tip']
+        for __ in range(30):
+            last_run = run(app, operations.list_timer_tasks, task_id=task_id)['tasks'][0]['last_run']
+            if last_run['task_result_id'] != task['last_run']['task_result_id'] and last_run['pass_count']:
+                break
+            sleep(1)
+        assert [node['status'] for node in last_run['nodes']] == ['ok']
+        assert last_run['nodes'][0]['result'] != jobs[0]['job']
 
         with pytest.raises(ToolError, match="apscheduler_job #%s not found" % cst.BIGINT):
             run(app, operations.fire_timer_task, cst.BIGINT)

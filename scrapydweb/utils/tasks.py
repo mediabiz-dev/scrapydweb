@@ -2,7 +2,7 @@
 from collections import OrderedDict
 import json
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from ..common import chunks
 from ..models import Task, TaskResult, db
@@ -12,8 +12,9 @@ from .scheduler import scheduler
 CRON_FIELDS = ['year', 'month', 'day', 'week', 'day_of_week', 'hour', 'minute', 'second']
 
 
-def query_timer_tasks(project=None, spider=None, name=None, task_ids=None, limit=None, offset=0):
-    """Return (total, rows) of the timer tasks matching the filters, ordered by id. limit=None returns all of them."""
+def query_timer_tasks(project=None, spider=None, name=None, task_ids=None, search=None, limit=None, offset=0):
+    """Return (total, rows) of the timer tasks matching the filters, ordered by id. limit=None returns all of them.
+    search: the name, spider, project or nodes of a task should contain each of its words, ignoring case."""
     query = Task.query
     if project:
         query = query.filter_by(project=project)
@@ -23,6 +24,9 @@ def query_timer_tasks(project=None, spider=None, name=None, task_ids=None, limit
         query = query.filter_by(name=name)
     if task_ids:
         query = query.filter(Task.id.in_(task_ids))
+    for word in (search or '').lower().split():
+        query = query.filter(or_(*[func.lower(column).contains(word, autoescape=True) for column in [
+            Task.name, Task.spider, Task.project, Task.selected_node_names]]))
     total = query.count()
     query = query.order_by(Task.id).offset(offset)
     tasks = (query.limit(limit) if limit is not None else query).all()
