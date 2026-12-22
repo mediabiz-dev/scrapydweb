@@ -177,7 +177,6 @@ main {
 main>aside {
     box-sizing: border-box;
     min-width: 160px;
-    padding-top: 6px;
     background-color: var(--sidebar-bg);
     border-right: 1px solid var(--sidebar-border);
     /* padding: 50px 0; */
@@ -204,6 +203,16 @@ main>aside:hover {
     margin-left: 0;
 }
 
+
+#main-title {
+    font-family: Cambria, Georgia, Times, "Times New Roman", serif;
+    display: inline-block;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--brand);
+    line-height: 52px;
+    padding: 0 16px;
+}
 
 #sidebar > nav a, #sidebar > nav h3 {
     padding: 0 16px;
