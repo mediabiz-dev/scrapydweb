@@ -39,6 +39,9 @@
   <span id="logparser_last_update" style="color: #67c23a;"></span>
 </h2>
 <h3 id="logparser_alert" style="color: red; display: none;"></h3>
+{% if only_jobs_of %}
+<h3>Only the jobs of {{ only_jobs_of }}. <a class="link" href="{{ url_jobs_all }}">Show all</a></h3>
+{% endif %}
 
 <div id="app">
 <template>
