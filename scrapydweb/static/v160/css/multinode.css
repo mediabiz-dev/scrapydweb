@@ -4,4 +4,4 @@ table {
     margin-bottom: 30px;
 }
 .action {margin: 20px 0;}
-.state.normal, .state.safe, .state.quiet {display: table-cell;}
+.state.normal, .state.safe {display: table-cell;}

@@ -28,26 +28,22 @@
     --text-orange: #b36f00;
     --text-red: #d92d30;
 
-    /* The background of the buttons, under a white text */
-    --fill-blue: #2f82dc;
-    --fill-green: #4b9a2b;
-    --fill-orange: #d08300;
-    --fill-red: #e2585b;
-    --fill-grey: #7d838e;
+    /* The background of the buttons, under a white text: the same in both themes */
+    --fill-blue: #409eff;
+    --fill-green: #67c23a;
+    --fill-orange: #feb324;
+    --fill-red: #fd6b6e;
+    --fill-grey: #909399;
     --fill-purple: #7e57c2;
 
-    /* How much of the background is left in the tints below */
-    /* Green in the light theme only: the dark one keeps green for what is running or went well */
-    --accent: var(--text-green);
-    --accent-border: var(--text-green);
-    --action-text: #fff;
-    --action-bg: var(--fill-green);
-    --primary-bg: var(--fill-green);
+    /* Green in the light theme only */
+    --accent: var(--fill-green);
+    --accent-border: var(--fill-green);
     --notice-text: var(--text-green);
     --notice-bg: var(--tint-green);
 
     --tint-green-base: #67c23a;
-    --tint: 90%;
+    --tint: 90%;  /* how much of the background is left in the tints below */
     --tint-border: 70%;
 
     --sidebar-bg: #343131;
@@ -95,18 +91,8 @@ html.dark {
     --text-orange: #f5b340;
     --text-red: #ff7b7d;
 
-    --fill-blue: #2f76bf;
-    --fill-green: #238636;
-    --fill-orange: #99690f;
-    --fill-red: #c04a4d;
-    --fill-grey: #5b6270;
-    --fill-purple: #6f4db0;
-
     --accent: var(--text);
     --accent-border: var(--border-strong);
-    --action-text: var(--text-strong);
-    --action-bg: #26292e;
-    --primary-bg: var(--fill-blue);
     --notice-text: var(--text-muted);
     --notice-bg: var(--raised);
 

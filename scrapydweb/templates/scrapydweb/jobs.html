@@ -242,7 +242,7 @@ var Main = {
         items_display: {% if SHOW_SCRAPYD_ITEMS and job.url_items %}''{% else %}'none'{% endif %},
 
         action: {% if job.finish %}'Start'{% elif job.pid %}'Stop'{% else %}'Cancel'{% endif %},
-        action_class: {% if job.finish %}'state quiet'{% elif job.pid %}'state danger'{% else %}'state warning'{% endif %},
+        action_class: {% if job.finish %}'state safe'{% elif job.pid %}'state danger'{% else %}'state warning'{% endif %},
         url_action: '{{ job.url_action }}',
         url_multinode: '{{ job.url_multinode }}',
 

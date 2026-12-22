@@ -132,13 +132,8 @@ nav {
     background: var(--fill-blue);
 }
 
-.state.safe {
+.state.safe , .button.safe {
     background: var(--fill-green);
-}
-
-.state.quiet, .button.safe {
-    color: var(--action-text);
-    background: var(--action-bg);
 }
 
 .state.danger, .button.danger {
