@@ -34,6 +34,7 @@
   - :100: All Scrapyd JSON API Supported
   - :ballot_box_with_check: Group, filter and select any number of nodes
   - :computer_mouse: **Execute command on multinodes with just a few clicks**
+  - :mag_right: Press `Ctrl+K` (`⌘K` on macOS) in any page to jump to a node, to the jobs of a spider or to a timer task
 
 - :mag: Scrapy Log Analysis
   - :bar_chart: Stats collection
