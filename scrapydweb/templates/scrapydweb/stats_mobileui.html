@@ -14,7 +14,7 @@
   }
   /* div{word-break: break-all;} */
   table th {
-    background-color: #faf8e9;
+    background-color: var(--surface-alt);
     font-size: 14px;
     padding-left: 12px;
     padding-right: 12px;
@@ -127,7 +127,7 @@ window.onload = function(){
     <li id="content_categories">
       <div class="wrap collapse-wrap">
         <ul class="collapse">
-          <h3 style="color: red;">WARNING+</h3>
+          <h3 style="color: var(--text-red);">WARNING+</h3>
         {% for title in ['critical_logs', 'error_logs', 'warning_logs'] %}
           {% if not log_categories[title]['count'] %}
           {% else %}
@@ -155,7 +155,7 @@ window.onload = function(){
 
       <div class="wrap collapse-wrap">
         <ul class="collapse">
-          <h3 style="color: orange;">INFO</h3>
+          <h3 style="color: var(--text-orange);">INFO</h3>
 
         {% for title in ['redirect_logs', 'retry_logs', 'ignore_logs'] %}
           {% if not log_categories[title]['count'] %}
@@ -184,7 +184,7 @@ window.onload = function(){
 
       <div class="wrap collapse-wrap">
         <ul class="collapse">
-          <h3 style="color: #67c23a;">DEBUG</h3>
+          <h3 style="color: var(--text-green);">DEBUG</h3>
 
         {% for title, log in latest_matches.items() %}
           {% if not log %}
@@ -211,7 +211,7 @@ window.onload = function(){
 
     <li id="content_logs">
       <div class="wrap collapse-wrap">
-        <!-- <h3 style="color: #409EFF;">cat logs</h3> -->
+        <!-- <h3 style="color: var(--text-blue);">cat logs</h3> -->
         <ul class="collapse">
           <li>
             <div class="title">
@@ -292,7 +292,7 @@ setColor();
 setInterval(function() {
   var now_timestamp = Date.now() / 1000;
   var seconds = Math.ceil(now_timestamp - LAST_UPDATE_TIMESTAMP);
-  my$('#refresh_button').innerHTML = "Parsed <span style='color: black;'>" + seconds + "</span> secs ago";
+  my$('#refresh_button').innerHTML = "Parsed <b>" + seconds + "</b> secs ago";
 }, 1000);
 {% endif %}
 </script>

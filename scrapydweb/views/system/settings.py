@@ -177,8 +177,8 @@ class SettingsView(BaseView):
             keys = ['LOG_%s_THRESHOLD' % key, 'LOG_%s_TRIGGER_STOP' % key, 'LOG_%s_TRIGGER_FORCESTOP' % key]
             d[key] = {k: getattr(self, k) for k in keys}
         value = self.json_dumps(d)
-        value = re.sub(r'True', "<b style='color: red'>True</b>", value)
-        value = re.sub(r'(\s[1-9]\d*)', r"<b style='color: red'>\1</b>", value)
+        value = re.sub(r'True', "<b style='color: var(--text-red)'>True</b>", value)
+        value = re.sub(r'(\s[1-9]\d*)', r"<b style='color: var(--text-red)'>\1</b>", value)
         self.kwargs['alert_triggers'] = value
 
         # System

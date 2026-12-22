@@ -18,7 +18,7 @@
     }
 
     ::placeholder { /* Chrome, Firefox, Opera, Safari 10.1+ */
-      color: #c0c4cc;
+      color: var(--text-disabled);
       font-size: 14px;
       opacity: 1; /* Firefox */
     }
@@ -30,12 +30,12 @@
 
 
     .folders-content-wrap {
-      background-color: #fff;
-      border: 1px solid #dcdfe6;
+      background-color: var(--raised);
+      border: 1px solid var(--border-strong);
       border-radius: 4px;
       -webkit-box-sizing: border-box;
       box-sizing: border-box;
-      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      box-shadow: var(--shadow-raised);
       display: none;
       max-height: 50vh;
       overflow: hidden;
@@ -53,7 +53,7 @@
       overflow-y: scroll;
     }
     .folders-content div {
-      color: #606266;
+      color: var(--text);
       font-size: 14px;
       height: 34px;
       line-height: 34px;
@@ -61,7 +61,7 @@
       white-space: pre;
     }
     .folders-content div:hover {
-      background-color: #f5f7fa;
+      background-color: var(--surface-hover);
     }
 
     #multinodes .link {margin-left: 140px;}
@@ -241,10 +241,10 @@ var modification_times = {{ modification_times|safe }};
 const typeProjectHandler = function(e) {
   var id = e.target.id;
   if ($.trim(e.target.value)) {
-    my$('#' + id).style.border = "1px solid #67c23a";
+    my$('#' + id).style.border = "1px solid var(--text-green)";
     my$('#' + id + ' ~ .form-item-error').style.display = 'none';
   } else {
-    my$('#' + id).style.border = "1px solid #f56c6c";
+    my$('#' + id).style.border = "1px solid var(--text-red)";
     my$('#' + id + ' ~ .form-item-error').style.display = 'block';
   }
 }
@@ -290,10 +290,10 @@ function checkPackageInputs() {
   for (var idx in arr) {
     var sel = arr[idx];
     if (!my$(sel).value) {
-      my$(sel).style.border = "1px solid #f56c6c";
+      my$(sel).style.border = "1px solid var(--text-red)";
       my$(sel + ' ~ .form-item-error').style.display = 'block';
     } else {
-      my$(sel).style.border = "1px solid #67c23a";
+      my$(sel).style.border = "1px solid var(--text-green)";
       my$(sel + ' ~ .form-item-error').style.display = 'none';
     }
   }
@@ -308,7 +308,7 @@ function handleDropdownProjects(folder_selected) {
   return;
   {% endif %}
 
-  my$('#content_package .value').style.border = "1px solid #409EFF";
+  my$('#content_package .value').style.border = "1px solid var(--text-blue)";
 
   var x = my$('.folders-content-wrap');
   if (x.style.display != 'flex') {
@@ -316,15 +316,15 @@ function handleDropdownProjects(folder_selected) {
     x.style.display = 'flex';
     div_folder_arr.forEach(function(elem) {
       if (elem.innerText == my$('#folder_selected').value) {
-        elem.style.color = '#409EFF';
+        elem.style.color = 'var(--text-blue)';
         elem.style.fontWeight = 700;
       } else {
-        elem.style.color = '#606266';
+        elem.style.color = 'var(--text)';
         elem.style.fontWeight = 400;
       }
     });
   } else {
-    my$('#content_package .value').style.border = "1px solid #67c23a";
+    my$('#content_package .value').style.border = "1px solid var(--text-green)";
     my$('#content_package .icon.anchor').style.transform = 'rotate(0deg)';
     x.style.display = 'none';
   }
@@ -349,7 +349,7 @@ $(document).click(function(){
   var x = my$('.folders-content-wrap');
   if (x.style.display == 'flex') {
     x.style.display = 'none';
-    my$('#content_package .value').style.border = "1px solid #67c23a";
+    my$('#content_package .value').style.border = "1px solid var(--text-green)";
     my$('#content_package .icon.anchor').style.transform = 'rotate(0deg)';
   }
   {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
@@ -427,10 +427,10 @@ function checkUploadInputs() {
   for (var idx in arr) {
     var sel = arr[idx];
     if (!my$(sel).value) {
-      my$(sel).style.border = "1px solid #f56c6c";
+      my$(sel).style.border = "1px solid var(--text-red)";
       my$(sel + ' ~ .form-item-error').style.display = 'block';
     } else {
-      my$(sel).style.border = "1px solid #67c23a";
+      my$(sel).style.border = "1px solid var(--text-green)";
       my$(sel + ' ~ .form-item-error').style.display = 'none';
     }
   }

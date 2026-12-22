@@ -10,7 +10,6 @@
     .tab-header {margin-left: 8px;}
     /* div {word-break: break-all;} */
     th {
-      background-color: #ddd;
       text-align: left;
     }
     #content_charts>div {
@@ -120,7 +119,7 @@ window.onload = function(){
     <li id="content_categories">
       <div class="wrap collapse-wrap">
         <ul class="collapse">
-          <h3 style="color: red;">WARNING+</h3>
+          <h3 style="color: var(--text-red);">WARNING+</h3>
         {% for title in ['critical_logs', 'error_logs', 'warning_logs'] %}
           {% if not log_categories[title]['count'] %}
           {% else %}
@@ -148,7 +147,7 @@ window.onload = function(){
 
       <div class="wrap collapse-wrap">
         <ul class="collapse">
-          <h3 style="color: orange;">INFO</h3>
+          <h3 style="color: var(--text-orange);">INFO</h3>
 
         {% for title in ['redirect_logs', 'retry_logs', 'ignore_logs'] %}
           {% if not log_categories[title]['count'] %}
@@ -177,7 +176,7 @@ window.onload = function(){
 
       <div class="wrap collapse-wrap">
         <ul class="collapse">
-          <h3 style="color: #67c23a;">DEBUG</h3>
+          <h3 style="color: var(--text-green);">DEBUG</h3>
 
         {% for title, log in latest_matches.items() %}
           {% if not log %}
@@ -204,7 +203,7 @@ window.onload = function(){
 
     <li id="content_logs">
       <div class="wrap collapse-wrap">
-        <!-- <h3 style="color: #409EFF;">cat logs</h3> -->
+        <!-- <h3 style="color: var(--text-blue);">cat logs</h3> -->
         <ul class="collapse">
           <li>
             <div class="title">
@@ -298,7 +297,7 @@ setInterval(function() {
     var click = 'click to hard reparse (SLOW)';
     {% endif %}
   {% endif %}
-  my$('#refresh_button').innerHTML = "Parsed by " + by + " <span style='color: black;'>" + seconds + "</span> secs ago, " + click;
+  my$('#refresh_button').innerHTML = "Parsed by " + by + " <b>" + seconds + "</b> secs ago, " + click;
   // my$('#refresh_button').className = "button danger";
 }, 1000);
 {% endif %}

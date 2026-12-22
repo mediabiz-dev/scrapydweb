@@ -6,7 +6,7 @@
   <style>
   .demo-table-expand {font-size: 0;}
   .demo-table-expand label {
-    color: #99a9bf;
+    color: var(--text-muted);
     width: 150px;
   }
   .demo-table-expand .el-form-item {
@@ -334,7 +334,7 @@ var Main = {
   data() {
     return {
       size: {% if tasks.per_page > 10 %}'mini'{% else %}'—'{% endif %},  // — | medium | small | mini
-      maxHeight: window.innerHeight - 200,
+      maxHeight: window.innerHeight - 250,
       currentPage: {{ tasks.page }},  // the current page number (1 indexed)
       sortOrders: ['descending','ascending',null],
       tableData: [
@@ -362,7 +362,7 @@ var Main = {
         prev_run_result_target: {% if task.prev_run_result == 'N/A' or task.prev_run_result[:5] == 'FAIL ' %}'_self'{% else %}'_blank'{% endif %},
 
         next_run_time: '{{ task.next_run_time }}',
-        next_run_time_color: {% if 'DISABLED' in task.next_run_time %}'red'{% else %}'unset'{% endif %},
+        next_run_time_color: {% if 'DISABLED' in task.next_run_time %}'var(--text-red)'{% else %}'unset'{% endif %},
         fail_times: {{ task.fail_times }},
         run_times: {% if task.fail_times %}'FAIL {{ task.fail_times }} / {{ task.run_times }}'{% else %}{{ task.run_times }}{% endif %},
         url_task_results: '{{ task.url_task_results }}',

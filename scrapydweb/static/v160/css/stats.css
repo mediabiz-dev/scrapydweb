@@ -1,7 +1,7 @@
-table .blue {color: #409EFF;}
-table .green {color: #67c23a;}
-table .orange {color: orange;}
-table .red {color: red;}
+table .blue {color: var(--text-blue);}
+table .green {color: var(--text-green);}
+table .orange {color: var(--text-orange);}
+table .red {color: var(--text-red);}
 table .blue, .green, .orange, .red {font-size: 20px;}
 
 #content pre {
@@ -10,7 +10,7 @@ table .blue, .green, .orange, .red {font-size: 20px;}
 }
 
 #content .tab-content .table {
-    border: 1px solid #d8d8d8;
+    border: 1px solid var(--border);
 }
 
 #content a.icon {
@@ -18,7 +18,7 @@ table .blue, .green, .orange, .red {font-size: 20px;}
     width: 50px;
     height: 30px;
     font-size: 20px;
-    color: #707070;
+    color: var(--text-muted);
     /* justify-content: center; */
     /* align-items: center; */
 }
@@ -36,15 +36,13 @@ table .blue, .green, .orange, .red {font-size: 20px;}
     line-height: 30px;
     text-align: center;
     border-radius: 3px;
-    background: #409EFF;
+    background: var(--fill-blue);
     color: #fff;
     opacity: 0.7;
     transition: .1s all ease-in-out;
 }
 
 #content .icon-back:hover:before {
-    color: #409EFF;
-    border-color: #409EFF;
     opacity: 1;
     color: #fff;
 }

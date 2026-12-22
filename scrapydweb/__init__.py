@@ -383,11 +383,13 @@ def handle_template_context(app):
             static_css_stats=url_for(STATIC, filename='%s/css/stats.css' % VERSION),
             static_css_style=url_for(STATIC, filename='%s/css/style.css' % VERSION),
             static_css_style_mobileui=url_for(STATIC, filename='%s/css/style_mobileui.css' % VERSION),
+            static_css_theme=url_for(STATIC, filename='%s/css/theme.css' % VERSION),
             static_css_utf8=url_for(STATIC, filename='%s/css/utf8.css' % VERSION),
             static_css_utf8_mobileui=url_for(STATIC, filename='%s/css/utf8_mobileui.css' % VERSION),
 
             static_css_element_ui_index=url_for(STATIC,
                                                 filename='%s/element-ui@2.4.6/lib/theme-chalk/index.css' % VERSION),
+            static_css_element_ui_theme=url_for(STATIC, filename='%s/css/element_ui_theme.css' % VERSION),
             static_js_element_ui_index=url_for(STATIC, filename='%s/element-ui@2.4.6/lib/index.js' % VERSION),
 
             static_js_common=url_for(STATIC, filename='%s/js/common.js' % VERSION),
@@ -399,6 +401,7 @@ def handle_template_context(app):
             static_js_multinode=url_for(STATIC, filename='%s/js/multinode.js' % VERSION),
             static_js_stacktable=url_for(STATIC, filename='%s/js/stacktable.js' % VERSION),
             static_js_stats=url_for(STATIC, filename='%s/js/stats.js' % VERSION),
+            static_js_theme=url_for(STATIC, filename='%s/js/theme.js' % VERSION),
             static_js_vue_min=url_for(STATIC, filename='%s/js/vue.min.js' % VERSION),
 
             static_icon=url_for(STATIC, filename='%s/icon/fav.ico' % VERSION),

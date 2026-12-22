@@ -6,7 +6,7 @@
   <link rel="stylesheet" type="text/css" href="{{ static_css_stacktable }}">
   <style>
   table {
-    background: #fcfcfc;
+    background: var(--surface);
     border-collapse: collapse;
     margin-bottom: 20px;
     text-align: center;
@@ -17,7 +17,7 @@
   }
   td {word-break: keep-all;}
   td a {word-break: keep-all;}
-  th {background-color: #faf8e9;} /* #ddd */
+  th {background-color: var(--surface-alt);}
   th.st-head-row:not(.st-head-row-main) {padding: 8px 10px;}
   th.st-head-row-main {display: none;}
   th.st-head-row, td.st-val {word-break: break-all;}
@@ -29,7 +29,7 @@
     text-align: left;
   }
   .state {padding: 0 20px;}
-  .pending_jobs {color: red;}
+  .pending_jobs {color: var(--text-red);}
   /* th.st-head-row {text-align: left;} */
   th.category-head {
     padding-left: 10px;
@@ -105,7 +105,7 @@
 
   <tr>
     <th colspan="{{ colspan }}" class="category-head">Running ({{ running_jobs|length }})
-    <strong class="logparser_last_update" style="color: #67c23a;"></strong>
+    <strong class="logparser_last_update" style="color: var(--text-green);"></strong>
     </th>
   </tr>
 {% for job in running_jobs %}
@@ -135,7 +135,7 @@
 
   <tr>
     <th colspan="{{ colspan }}" class="category-head">Finished ({{ finished_jobs|length }})
-    <strong style="color: red;">sorted DESC</strong>
+    <strong style="color: var(--text-red);">sorted DESC</strong>
     </th>
   </tr>
 {% for job in finished_jobs %}
@@ -237,7 +237,7 @@ window.onload = function() {
                     var element = elements[i];
                     if (count !== null) {
                       element.style.fontWeight = 'bold';
-                      element.style.color = count == 0 ? 'red' : '#67c23a';
+                      element.style.color = count == 0 ? 'var(--text-red)' : 'var(--text-green)';
                       element.innerHTML = count;
                     }
                   }
@@ -259,7 +259,7 @@ window.onload = function() {
             var seconds = Math.ceil(Date.now() / 1000 - obj.last_update_timestamp);
             var logparser_last_updates = my$$('.logparser_last_update');
             for (var k = 0; k < logparser_last_updates.length; k++) {
-              logparser_last_updates[k].innerHTML = "by LogParser: " + "<span style='color: red;'>" + seconds + "</span> secs ago";
+              logparser_last_updates[k].innerHTML = "by LogParser: " + "<span style='color: var(--text-red);'>" + seconds + "</span> secs ago";
             }
           }, 1000);
 
@@ -273,7 +273,7 @@ window.onload = function() {
           console.log(obj.logparser_version);
           var logparser_last_updates = my$$('.logparser_last_update');
           for (var k = 0; k < logparser_last_updates.length; k++) {
-            logparser_last_updates[k].style.color = 'red';
+            logparser_last_updates[k].style.color = 'var(--text-red)';
             logparser_last_updates[k].innerText = obj.tip;
           }
         }

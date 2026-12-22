@@ -11,13 +11,13 @@
     width: -moz-max-content;  /* Firefox on Ubuntu */
     height: 32px;
     align-self: center;
-    border: 1px solid #67c23a;
-    border-radius: 2px;
+    border: 1px solid var(--text-green);
+    border-radius: 6px;
 }
 
 /* Style The Dropdown Button */
 .dropbtn {
-    color: #67c23a;
+    color: var(--text-green);
     line-height: 32px;
     padding: 0 16px;
     font-size: 16px;
@@ -57,8 +57,9 @@
     position: absolute;
     top: 100%;
     transform: translateY(1px);
-    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
-    background-color: #fff;
+    box-shadow: var(--shadow-raised);
+    background-color: var(--raised);
+    border-radius: 6px;
 }
 
 /* Dropdown Content (Hidden by Default) */
@@ -85,18 +86,18 @@
 
 /* Handle */
 .dropdown-content::-webkit-scrollbar-thumb {
-    background: #9093994d;
+    background: var(--scrollbar);
     border-radius: 6px;
 }
 
 /* Handle on hover */
 .dropdown-content::-webkit-scrollbar-thumb:hover {
-    background: #90939980;
+    background: var(--text-disabled);
 }
 
 /* Links inside the dropdown */
 .dropdown-content a {
-    color: #777;
+    color: var(--text);
     padding: 4px 16px;
     text-decoration: none;
     display: block;
@@ -106,7 +107,7 @@
 /* https://www.w3schools.com/howto/howto_css_custom_scrollbar.asp END */
 
 .dropdown-content div {
-    color: red;
+    color: var(--text-red);
     line-height: 16px;
     padding: 4px 16px;
 }

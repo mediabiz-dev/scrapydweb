@@ -1,0 +1,146 @@
+/* The colours of the web UI, in the light and in the dark theme. See js/theme.js for how the theme is chosen */
+:root {
+    color-scheme: light;
+
+    --bg: #f3f5f7;
+    --surface: #fff;  /* cards, tables, the top bar */
+    --surface-alt: #f8f9fb;  /* the header and the even rows of the tables */
+    --surface-hover: #f1f4f8;
+    --surface-disabled: #eceff3;
+    --raised: #fff;  /* menus, popovers and dialogs */
+    --code-bg: #e9ecf1;
+    --border: #e6e9ee;
+    --border-strong: #d6dae1;  /* inputs and buttons */
+    --shadow: 0 1px 3px rgba(16, 24, 40, .08);
+    --shadow-raised: 0 6px 24px rgba(16, 24, 40, .16);
+    --backdrop: rgba(16, 24, 40, .4);
+    --tooltip-bg: #303133;
+    --scrollbar: rgba(144, 147, 153, .4);
+
+    --text: #4d5462;
+    --text-strong: #252b35;
+    --text-muted: #69717f;
+    --text-disabled: #b9bfc9;
+    --link: #1f6ea8;
+    --link-hover: #409eff;
+    --text-blue: #1b6fca;
+    --text-green: #39801f;
+    --text-orange: #b36f00;
+    --text-red: #d92d30;
+
+    /* The background of the buttons, under a white text */
+    --fill-blue: #2f82dc;
+    --fill-green: #4b9a2b;
+    --fill-orange: #d08300;
+    --fill-red: #e2585b;
+    --fill-grey: #7d838e;
+    --fill-purple: #7e57c2;
+
+    /* How much of the background is left in the tints below */
+    --tint: 90%;
+    --tint-border: 70%;
+
+    --sidebar-bg: #2b2e35;
+    --sidebar-hover: rgba(255, 255, 255, .06);
+    --sidebar-text: #a9afba;
+    --sidebar-text-strong: #fff;
+    --sidebar-heading: #8d95a2;
+    --brand: #feb324;
+
+    --chart-1: #1f78d8;
+    --chart-2: #e08a00;
+    --icon-dark: #1c374b;  /* of the icons with colours of their own */
+}
+
+html.dark {
+    color-scheme: dark;
+
+    --bg: #14171c;
+    --surface: #1c2027;
+    --surface-alt: #21262e;
+    --surface-hover: #282e38;
+    --surface-disabled: #262b34;
+    --raised: #252a33;
+    --code-bg: #171b21;
+    --border: #2e3540;
+    --border-strong: #414957;
+    --shadow: 0 1px 3px rgba(0, 0, 0, .4);
+    --shadow-raised: 0 8px 28px rgba(0, 0, 0, .55);
+    --backdrop: rgba(0, 0, 0, .6);
+    --tooltip-bg: #3b4351;
+
+    --text: #c3c9d3;
+    --text-strong: #eceff3;
+    --text-muted: #8f98a7;
+    --text-disabled: #5d6675;
+    --link: #62b0f4;
+    --link-hover: #92caff;
+    --text-blue: #5aabff;
+    --text-green: #7fce57;
+    --text-orange: #f5b340;
+    --text-red: #ff7b7d;
+
+    --fill-blue: #2f76bf;
+    --fill-green: #417d25;
+    --fill-orange: #99690f;
+    --fill-red: #c04a4d;
+    --fill-grey: #5b6270;
+    --fill-purple: #6f4db0;
+
+    --tint: 82%;
+    --tint-border: 60%;
+
+    --sidebar-bg: #191c22;
+
+    --chart-1: #5aabff;
+    --chart-2: #f5b340;
+    --icon-dark: #9fb4c6;
+}
+
+:root {
+    --tint-blue: color-mix(in srgb, #409eff, var(--surface) var(--tint));
+    --tint-green: color-mix(in srgb, #67c23a, var(--surface) var(--tint));
+    --tint-orange: color-mix(in srgb, #feb324, var(--surface) var(--tint));
+    --tint-red: color-mix(in srgb, #fd6b6e, var(--surface) var(--tint));
+    --tint-blue-border: color-mix(in srgb, #409eff, var(--surface) var(--tint-border));
+    --tint-green-border: color-mix(in srgb, #67c23a, var(--surface) var(--tint-border));
+    --tint-orange-border: color-mix(in srgb, #feb324, var(--surface) var(--tint-border));
+    --tint-red-border: color-mix(in srgb, #fd6b6e, var(--surface) var(--tint-border));
+}
+
+html {scrollbar-color: var(--scrollbar) transparent;}
+
+path[fill="#1C374B"], path[fill="#000000"] {fill: var(--icon-dark);}
+
+/* The pages of Scrapyd and the GitHub button have no dark theme */
+iframe {color-scheme: light;}
+
+::placeholder {color: var(--text-disabled);}
+
+
+/* The button in the top bar */
+.theme-button {
+    flex-shrink: 0;
+    align-self: center;
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.theme-button:hover {color: var(--text-blue); border-color: var(--text-blue);}
+.theme-button svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.theme-button .sun, html.dark .theme-button .moon {display: none;}
+html.dark .theme-button .sun {display: block;}

@@ -19,14 +19,15 @@
     }
     #app {padding-top: 16px;}
     #cmd {
-      background-color: #e3e3e3;
+      background-color: var(--surface-disabled);
       cursor: not-allowed;
       opacity: 1;
     }
     #help li span{
-      background: #fff;
-      border: solid 1px #e1e4e5;
-      color: #E74C3C;
+      background: var(--code-bg);
+      border: solid 1px var(--border);
+      border-radius: 4px;
+      color: var(--text-red);
       font-size: 90%;
       max-width: 100%;
       padding: 2px 5px;
@@ -38,13 +39,13 @@
 
     .el-select {width: 300px;}
     .el-switch__core {
-      background: #e3e3e3;
-      border: 1px solid #e3e3e3;
+      background: var(--border-strong);
+      border: 1px solid var(--border-strong);
     }
 
-    #settings_arguments .el-form-item__label {color: #409EFF;}
-    #time_task .el-form-item__label {color: #feb324;}
-    #time_task .main_settings .el-form-item__label {color: #67c23a;}
+    #settings_arguments .el-form-item__label {color: var(--text-blue);}
+    #time_task .el-form-item__label {color: var(--text-orange);}
+    #time_task .main_settings .el-form-item__label {color: var(--text-green);}
 
     #multinodes .link {margin-left: 200px;}
     #multinodes .key {width: 188px;}
@@ -206,7 +207,7 @@ print(get_localzone())</pre>
 
 
       <el-form-item label="timer task">
-        <el-switch v-model="form.expandTimerTask" @change='timerTaskSwitch' active-color="#67c23a"></el-switch>
+        <el-switch v-model="form.expandTimerTask" @change='timerTaskSwitch' active-color="var(--fill-green)"></el-switch>
       </el-form-item>
 
       <div id="time_task" v-show="form.expandTimerTask">
@@ -374,7 +375,7 @@ print(get_localzone())</pre>
         </el-form-item>
 
         <el-form-item class="main_settings" label="show more timer settings">
-          <el-switch v-model="form.expandTimerTaskMoreSettings" active-color="#feb324"></el-switch>
+          <el-switch v-model="form.expandTimerTaskMoreSettings" active-color="var(--fill-orange)"></el-switch>
         </el-form-item>
       </div>
 
@@ -476,7 +477,7 @@ function handleMessage(message){
   } else {
     my$('#message').innerHTML = message;
     my$('#message').style.display = 'block';
-    my$('#message').style.border = "1px solid #f56c6c";
+    my$('#message').style.border = "1px solid var(--text-red)";
   }
 }
 

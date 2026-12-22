@@ -12,28 +12,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bulk-confirm .bulk-warning {color: #f56c6c;}
+.bulk-confirm .bulk-warning {color: var(--text-red);}
 .bulk-results {
   max-height: 60vh;
   overflow-y: auto;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--border);
 }
 .bulk-results li {
   display: flex;
   align-items: baseline;
   padding: 6px 0;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--border);
   line-height: 20px;
 }
 .bulk-results li > * {margin-right: 12px;}
 .bulk-state {
   flex: 0 0 80px;
   font-weight: bold;
-  color: #909399;
+  color: var(--text-muted);
 }
-.bulk-state.ok {color: #67c23a;}
-.bulk-state.failed {color: #f56c6c;}
-.bulk-state.running, .bulk-state.late {color: #e6a23c;}
+.bulk-state.ok {color: var(--text-green);}
+.bulk-state.failed {color: var(--text-red);}
+.bulk-state.running, .bulk-state.late {color: var(--text-orange);}
 .bulk-name {flex: 0 0 45%; overflow-wrap: anywhere;}
 .bulk-message {flex: 1; overflow-wrap: anywhere;}
 </style>

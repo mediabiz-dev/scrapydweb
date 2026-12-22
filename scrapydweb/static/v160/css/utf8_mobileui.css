@@ -7,7 +7,7 @@ div.go-top {
     bottom: 35%;
     left: 70%;
     margin-left: 40px;
-    border: 1px solid #feb324;
+    border: 1px solid var(--brand);
     width: 38px;
     height: 38px;
     /* background-color: #eddec2; */
@@ -27,7 +27,7 @@ div.go-top div.arrow {
     width: 0;
     height: 0;
     border: 9px solid transparent;
-    border-bottom-color: #feb324;
+    border-bottom-color: var(--brand);
 }
 
 div.go-top div.stick {
@@ -37,7 +37,7 @@ div.go-top div.stick {
     width: 8px;
     height: 14px;
     display: block;
-    background-color: #feb324;
+    background-color: var(--brand);
     -webkit-border-radius: 1px;
     -moz-border-radius: 1px;
     border-radius: 1px;
@@ -54,7 +54,7 @@ div.go-bottom {
     top: 35%;
     left: 70%;
     margin-left: 40px;
-    border: 1px solid #feb324;
+    border: 1px solid var(--brand);
     width: 38px;
     height: 38px;
     /* background-color: #eddec2; */
@@ -74,7 +74,7 @@ div.go-bottom div.arrow {
     width: 0;
     height: 0;
     border: 9px solid transparent;
-    border-top-color: #feb324;
+    border-top-color: var(--brand);
 }
 
 div.go-bottom div.stick {
@@ -84,7 +84,7 @@ div.go-bottom div.stick {
     width: 8px;
     height: 14px;
     display: block;
-    background-color: #feb324;
+    background-color: var(--brand);
     -webkit-border-radius: 1px;
     -moz-border-radius: 1px;
     border-radius: 1px;

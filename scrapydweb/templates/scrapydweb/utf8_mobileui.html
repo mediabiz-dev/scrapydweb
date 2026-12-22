@@ -74,7 +74,7 @@ const LAST_UPDATE_TIMESTAMP = {{ last_update_timestamp }};
 setInterval(function() {
   var now_timestamp = Date.now() / 1000;
   var seconds = Math.ceil(now_timestamp - LAST_UPDATE_TIMESTAMP);
-  my$('#refresh_button').innerHTML = "Loaded <span style='color: black;'>" + seconds + "</span> secs ago, press to reload (SLOW)";
+  my$('#refresh_button').innerHTML = "Loaded <b>" + seconds + "</b> secs ago, press to reload (SLOW)";
 }, 1000);
 {% endif %}
 </script>

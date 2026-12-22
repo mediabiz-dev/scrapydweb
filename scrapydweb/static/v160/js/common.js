@@ -58,11 +58,6 @@ function parseQueryString(url) {
 
 
 function setDaemonstatus(node_name, pending, running, finished) {
-    //if (node_name == '?') {
-    //    my$('#nav_daemonstatus').style.color = 'red';
-    //} else {
-        my$('#nav_daemonstatus').style.color = 'black';
-    //}
     my$('#nav_node_name').innerText = node_name;
     my$('#nav_pending').innerText = pending;
     my$('#nav_running').innerText = running;
@@ -241,9 +236,6 @@ function handleDropdown() {
         //my$('.dropdown-content-wrap').style.display = 'flex';
         x.style.display = 'flex';
     } else {
-        my$('.dropdown').style.backgroundColor = '#fff';
-        my$('.dropdown').style.border = '1px solid #67c23a';
-        my$('.dropbtn').style.color = '#67c23a';
         my$('.dropdown .icon.anchor').style.transform = 'rotate(0deg)';
         x.style.display = 'none';
     }
