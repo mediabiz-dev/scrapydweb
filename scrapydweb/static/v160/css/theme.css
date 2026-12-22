@@ -50,12 +50,12 @@
     --tint: 90%;
     --tint-border: 70%;
 
-    --sidebar-bg: #2b2e35;
+    --sidebar-bg: #343131;
     --sidebar-border: transparent;
     --sidebar-hover: rgba(255, 255, 255, .06);
-    --sidebar-text: #a9afba;
+    --sidebar-text: #a6a6a6;
     --sidebar-text-strong: #fff;
-    --sidebar-heading: #8d95a2;
+    --sidebar-active: #409eff;
     --brand: #feb324;
 
     --chart-1: #1f78d8;

@@ -209,31 +209,43 @@ main>aside:hover {
     display: inline-block;
     flex-shrink: 0;
     font-size: 20px;
-    color: var(--brand);
-    line-height: 52px;
-    padding: 0 16px;
+    color: #fff;
+    background: var(--brand);
+    text-align: center;
+    position: relative;
+    line-height: 50px;
 }
 
+#main-title:after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 10px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+#sidebar > nav {margin-top: 8px;}  /* below the tip of the title */
+
 #sidebar > nav a, #sidebar > nav h3 {
-    padding: 0 16px;
+    padding: 0 15px;
 }
 
 main>aside h3 {
-    color: var(--sidebar-heading);
-    line-height: 20px;
+    color: var(--sidebar-text-strong);
+    line-height: 32px;
     cursor: default;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    margin: 10px 0 0;
+    font-size: 16px;
+    margin: 0;
 }
 
 main>aside a {
     box-sizing: border-box;
     width: 100%;
     display: inline-block;
-    line-height: 26px;
+    line-height: 24px;
     font-size: 14px;
 }
 
@@ -248,9 +260,9 @@ main>aside li a:hover {
 }
 
 main>aside li a.active {
-    color: var(--sidebar-text-strong);
-    background: var(--sidebar-hover);
-    box-shadow: inset 3px 0 0 var(--brand);
+    color: var(--sidebar-active);
+    fill: var(--sidebar-active);
+    font-weight: 500;
 }
 
 main>aside li a > span {
