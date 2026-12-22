@@ -116,8 +116,8 @@ html.dark {
 
     --sidebar-border: #232529;
     --sidebar-bg: #000;
-    --logo-text: #e0a93f;
-    --logo-bg: #2a1e07;
+    --logo-text: #c2e6ff;
+    --logo-bg: #0d2847;  /* a dark shade of the blue of the links */
 
     --chart-1: #5aabff;
     --chart-2: #f5b340;
