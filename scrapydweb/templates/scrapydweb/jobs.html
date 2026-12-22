@@ -83,20 +83,20 @@
     <el-table-column prop="job" label="Job" sortable show-overflow-tooltip :sort-method="sortJobWithTask" :sort-orders="sortOrders" align="center" :min-width="[130, 130, 90][fit]" column-key="job" :filters="[]" :render-header="renderFilterHeader">
       <template slot-scope="scope"><span :style="{ color: scope.row.pending_color }">{{scope.row.job}}</span></template>
     </el-table-column>
-    <el-table-column prop="pages" label="Pages" sortable :sort-method="sortPages" :sort-orders="sortOrders" align="center" :width="fit ? 64 : 72">
+    <el-table-column prop="pages" label="Pages" sortable :sort-method="sortPages" :sort-orders="sortOrders" align="center" :width="fit ? 64 : 76">
       <template slot-scope="scope"><span :class="scope.row.pages_class">{{scope.row.pages}}</span></template>
     </el-table-column>
     <el-table-column prop="items" label="Items" sortable :sort-method="sortItems" :sort-orders="sortOrders" align="center" :width="fit ? 60 : 68">
       <template slot-scope="scope"><span :class="scope.row.items_class">{{scope.row.items}}</span></template>
     </el-table-column>
 
-    <el-table-column prop="stats" label="Stats" sortable align="center" width="64" :sort-method="sortByIndex">
+    <el-table-column prop="stats" label="Stats" sortable align="center" :width="fit ? 64 : 70" :sort-method="sortByIndex">
       <template slot-scope="scope">
         <a :class="scope.row.stats_class" :style="{ display: scope.row.pending_display }" :href="scope.row.url_stats" target="_blank">Stats</a>
       </template>
     </el-table-column>
 
-    <el-table-column prop="action" label="Action" sortable align="center" width="72" :sort-method="sortByIndex">
+    <el-table-column prop="action" label="Action" sortable align="center" :width="fit ? 72 : 78" :sort-method="sortByIndex">
       <template slot-scope="scope">
         <span style="color: var(--text-red);" :style="{ display: scope.row.display_kill }">Kill {{scope.row.pid}}</span>
         <a :class="scope.row.action_class" :title="scope.row.pid && `PID ${scope.row.pid}`" :style="{ display: scope.row.display_action }" @click="handleActionClick(scope.row.url_action)">{{scope.row.action}}</a>
@@ -118,7 +118,7 @@
       <template slot-scope="scope"><span :style="{ color: scope.row.pid_color }">{{scope.row.pid}}</span></template>
     </el-table-column>
 
-    <el-table-column prop="links" label="Links" sortable align="center" :min-width="[180, 156, 152][fit]" :sort-method="sortByIndex">
+    <el-table-column prop="links" label="Links" sortable align="center" :min-width="[180, 164, 160][fit]" :sort-method="sortByIndex">
       <template slot-scope="scope">
         <a :class="scope.row.stats_class" :style="{ display: scope.row.pending_display }" :href="scope.row.url_utf8" target="_blank">Log</a>
         <a :class="scope.row.stats_class" :style="{ display: scope.row.pending_display }" :href="scope.row.url_source" target="_blank">Source</a>

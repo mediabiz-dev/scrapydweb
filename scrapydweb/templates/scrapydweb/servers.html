@@ -252,12 +252,12 @@
     </el-table-column>
     <el-table-column prop="node_name" label="Hostname" sortable width="120" align="center" show-overflow-tooltip :formatter="formatter"></el-table-column>
 
-    <el-table-column prop="pending" label="Pending" sortable width="85" align="center" :sort-method="sortPending" v-if="showDaemonStatus">
+    <el-table-column prop="pending" label="Pending" sortable width="90" align="center" :sort-method="sortPending" v-if="showDaemonStatus">
         <template slot-scope="scope">
           <div v-bind:class="scope.row.pendingClass">{{scope.row.pending}}</div>
         </template>
     </el-table-column>
-    <el-table-column prop="running" label="Running" sortable width="85" align="center" :sort-method="sortRunning" v-if="showDaemonStatus">
+    <el-table-column prop="running" label="Running" sortable width="90" align="center" :sort-method="sortRunning" v-if="showDaemonStatus">
         <template slot-scope="scope">
           <div v-bind:class="scope.row.runningClass">{{scope.row.running}}</div>
         </template>
@@ -265,7 +265,7 @@
     <el-table-column prop="finished" label="Finished" sortable width="90" align="center" :sort-method="sortFinished"  v-if="showDaemonStatus">
     </el-table-column>
 
-    <el-table-column prop="listinfo" label="Status / List info" sortable min-width="135" align="left" show-overflow-tooltip :sort-method="sortListinfo">
+    <el-table-column prop="listinfo" label="Status / List info" sortable min-width="144" align="left" show-overflow-tooltip :sort-method="sortListinfo">
       <template slot-scope="scope">
         <a target="_blank" class="request" v-bind:style="{ display: scope.row.display_listinfo }" :href="scope.row.url_listinfo">REQUEST</a>
         <em v-bind:class="scope.row.emClass">{{scope.row.return_listinfo}}</em>

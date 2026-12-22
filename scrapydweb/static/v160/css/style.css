@@ -20,7 +20,7 @@ body {
     background: var(--bg);
     font-size: 16px;
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: "Gotham Rounded A", "Gotham Rounded B", "Gotham Rounded", "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 
 .icon {
@@ -230,7 +230,8 @@ main>aside:hover {
 #sidebar > nav {margin-top: 8px;}  /* below the tip of the title */
 
 #sidebar > nav a, #sidebar > nav h3 {
-    padding: 0 15px;
+    padding: 0 0 0 15px;
+    white-space: nowrap;  /* even with a scrollbar next to them */
 }
 
 main>aside h3 {
@@ -493,6 +494,8 @@ table>tbody tr:last-child {
     transition: all 0.1s ease-out;
     word-break: break-word;
 }
+
+.el-table .state {white-space: nowrap;}
 
 /* The tables of the Jobs and Timer Tasks pages in narrow windows, see fitTable */
 .el-table.compact .state {padding: 3px 6px;}
