@@ -57,6 +57,8 @@
     --sidebar-text-strong: #fff;
     --sidebar-active: #409eff;
     --brand: #feb324;
+    --logo-text: #fff;
+    --logo-bg: var(--brand);
 
     --chart-1: #1f78d8;
     --chart-2: #e08a00;
@@ -114,6 +116,8 @@ html.dark {
 
     --sidebar-border: #232529;
     --sidebar-bg: #000;
+    --logo-text: #e0a93f;
+    --logo-bg: #2a1e07;
 
     --chart-1: #5aabff;
     --chart-2: #f5b340;

@@ -209,8 +209,8 @@ main>aside:hover {
     display: inline-block;
     flex-shrink: 0;
     font-size: 20px;
-    color: #fff;
-    background: var(--brand);
+    color: var(--logo-text);
+    background: var(--logo-bg);
     text-align: center;
     position: relative;
     line-height: 50px;
