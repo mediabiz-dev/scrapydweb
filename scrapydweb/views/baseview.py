@@ -390,6 +390,7 @@ class BaseView(View):
             g.url_menu_sendtext = url_for('sendtext', node=self.node)
             g.url_menu_parse = url_for('parse.upload', node=self.node)
             g.url_menu_settings = url_for('settings', node=self.node)
+            g.url_search = url_for('search.xhr', node=self.node)
             g.url_menu_mobileui = url_for('index', node=self.node, ui='mobile')
             g.scheduler_state_paused = self.scheduler.state == STATE_PAUSED and self.any_running_apscheduler_jobs
             g.scheduler_state_running = self.scheduler.state == STATE_RUNNING and self.any_running_apscheduler_jobs
