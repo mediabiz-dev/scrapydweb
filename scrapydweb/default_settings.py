@@ -145,6 +145,13 @@ BACKUP_STATS_JSON_FILE = True
 # Set it to 0 to disable this behavior.
 JOBS_SNAPSHOT_INTERVAL = 300
 
+# The default is 0, which means the jobs saved in the database by the snapshots above are never deleted.
+# Set it to N to delete the jobs that finished more than N days ago, checking every hour in the background.
+# They would no longer be listed in the Jobs page, but their logs and items are not touched.
+# Jobs that are still listed by Scrapyd are kept.
+# Note that this behavior would be paused if the scheduler for timer tasks is disabled.
+KEEP_JOBS_WITHIN_DAYS = 0
+
 
 # The default is 300, which means ScrapydWeb would automatically check the amount of task results of all timer tasks
 # in the background every 300 seconds to delete some outdated records in the database.
