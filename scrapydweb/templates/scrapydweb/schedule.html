@@ -121,27 +121,27 @@ print(get_localzone())</pre>
     <el-form id="form" :rules="rules" ref="form" :model="form" label-width="200px">
 
       <el-form-item label="Scrapyd server">
-        <el-select id="node" v-model="form.selectedSCRAPYD_SERVER" placeholder="Select a node" @change="loadSCRAPYD_SERVERS">
+        <search-select id="node" v-model="form.selectedSCRAPYD_SERVER" placeholder="Select a node" @change="loadSCRAPYD_SERVERS">
           <el-option v-for="SCRAPYD_SERVER in SCRAPYD_SERVERS" :key="SCRAPYD_SERVER" :label="SCRAPYD_SERVER" :value="SCRAPYD_SERVER"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
       <el-form-item label="project" prop="selectedProject">
-        <el-select id="projects" v-model="form.selectedProject" placeholder="Select a project" @visible-change="loadProjects" @change="loadVersions" no-data-text="No projects found">
+        <search-select id="projects" v-model="form.selectedProject" placeholder="Select a project" @visible-change="loadProjects" @change="loadVersions" no-data-text="No projects found">
           <el-option v-for="project in projects" :key="project" :label="project" :value="project"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
       <el-form-item label="_version" prop="selectedVersion">
-        <el-select id="versions" v-model="form.selectedVersion" placeholder="Select a version" no-data-text="Select a project first..." @change="loadSpiders">
+        <search-select id="versions" v-model="form.selectedVersion" placeholder="Select a version" no-data-text="Select a project first..." @change="loadSpiders">
           <el-option v-for="version in versions" :key="version" :label="version" :value="version"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
       <el-form-item label="spider" prop="selectedSpider">
-        <el-select id="spiders" v-model="form.selectedSpider" placeholder="Select a spider" no-data-text="Select a version first...">
+        <search-select id="spiders" v-model="form.selectedSpider" placeholder="Select a spider" no-data-text="Select a version first...">
           <el-option v-for="spider in spiders" :key="spider" :label="spider" :value="spider"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
 
@@ -406,6 +406,8 @@ print(get_localzone())</pre>
   </div>
 </div>
 
+
+{% include 'scrapydweb/include_search_select.html' %}
 
 <script>
 var url_listprojects = "{{ url_listprojects }}";

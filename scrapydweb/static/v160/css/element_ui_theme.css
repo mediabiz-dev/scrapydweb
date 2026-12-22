@@ -33,12 +33,12 @@
 .el-switch.is-checked .el-switch__core {border-color: var(--fill-blue); background-color: var(--fill-blue);}
 .el-select-dropdown {border-color: var(--border); background-color: var(--raised); box-shadow: var(--shadow-raised);}
 .el-select-dropdown.is-multiple .el-select-dropdown__item.selected {color: var(--text-blue); background-color: var(--raised);}
-.el-select-dropdown.is-multiple .el-select-dropdown__item.selected.hover {background-color: var(--surface-hover);}
+.el-select-dropdown.is-multiple .el-select-dropdown__item.selected.hover {background-color: var(--tint-blue);}
 .el-select-dropdown__empty {color: var(--text-muted);}
 .el-select-dropdown__item {color: var(--text);}
 .el-select-dropdown__item.is-disabled {color: var(--text-disabled);}
 .el-select-dropdown__item.is-disabled:hover {background-color: var(--raised);}
-.el-select-dropdown__item.hover, .el-select-dropdown__item:hover {background-color: var(--surface-hover);}
+.el-select-dropdown__item.hover, .el-select-dropdown__item:hover {background-color: var(--tint-blue);}
 .el-select-dropdown__item.selected {color: var(--text-blue);}
 .el-select:hover .el-input__inner {border-color: var(--text-disabled);}
 .el-select .el-input__inner:focus {border-color: var(--fill-blue);}
