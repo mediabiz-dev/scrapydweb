@@ -1,0 +1,246 @@
+<style>
+.quick-search-button {
+  align-self: center;
+  margin-left: 15px;
+  padding: 0 12px;
+  line-height: 30px;
+  font-size: 14px;
+  color: #909090;
+  white-space: nowrap;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+}
+.quick-search-button:hover {color: #409EFF; border-color: #409EFF;}
+.quick-search-button kbd {margin-left: 8px; font-size: 12px;}
+.quick-search {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 10000;  /* above the node selector */
+  background: rgba(0,0,0,0.4);
+}
+.quick-search-box {
+  box-sizing: border-box;
+  width: 640px;
+  max-width: calc(100% - 32px);
+  max-height: 80vh;
+  margin: 10vh auto 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+}
+.quick-search-box input {
+  flex-shrink: 0;
+  padding: 14px 16px;
+  font-size: 16px;
+  border: none;
+  border-bottom: 1px solid #ebeef5;
+  border-radius: 4px 4px 0 0;
+  outline: none;
+}
+.quick-search-results {overflow-y: auto; padding: 4px 0 8px;}
+.quick-search-results h4 {
+  margin: 8px 16px 2px;
+  font-size: 12px;
+  font-weight: normal;
+  color: #909399;
+}
+.quick-search-results p {margin: 12px 16px;}
+.quick-search-results li {display: flex; padding: 0 16px; line-height: 30px;}
+.quick-search-results li.active {background: #ecf5ff;}
+.quick-search-results li > a:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #555;
+}
+.quick-search-results li > a:first-child span {color: #909399;}
+</style>
+
+<div id="quick-search"></div>
+
+<script>
+// Jumps to a node, to the jobs of a spider or to a timer task by typing parts of their names
+const quickSearch = (function () {
+  const LIMIT = 8;  // the results shown in each group
+  const URLS = {
+    search: '{{ g.url_search }}',
+    jobs: '{{ g.url_menu_jobs }}',
+    tasks: '{{ g.url_menu_tasks }}',
+    schedule: '{{ g.url_menu_schedule }}',
+  };
+  const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  const urlOfNode = (url, node) => url.replace(/\/\d+/, '/' + node);
+
+  // The entries to look through: text is what the words typed are looked for in
+  function buildGroups({nodes, tasks}) {
+    const spiders = new Map();  // listed once per node they have a timer task on
+    for (const {project, spider, nodes: taskNodes} of tasks) {
+      for (const node of taskNodes) {
+        spiders.set(JSON.stringify([project, spider, node]), {project, spider, node});
+      }
+    }
+    return [
+      {
+        title: 'Nodes',
+        entries: nodes.map((name, index) => ({
+          name: name,
+          detail: `[${index + 1}]`,
+          text: name,
+          url: urlOfNode(URLS.jobs, index + 1),
+        })),
+      },
+      {
+        title: 'Jobs of a spider',
+        entries: [...spiders.values()].map(({project, spider, node}) => ({
+          name: spider,
+          detail: `${nodes[node - 1]} · ${project}`,
+          text: [spider, nodes[node - 1], project].join(' '),
+          url: urlOfNode(URLS.jobs, node) + '?' + new URLSearchParams({only_project: project, only_spider: spider}),
+        })),
+      },
+      {
+        title: 'Timer tasks',
+        entries: tasks.map(({id, name, project, spider, nodes: taskNodes}) => {
+          const nodeNames = taskNodes.map(node => nodes[node - 1]).join(', ');
+          return {
+            name: `#${id} ${name || spider}`,
+            detail: name && name !== spider ? `${spider} · ${nodeNames}` : nodeNames,
+            text: [`#${id}`, name, spider, nodeNames, project].join(' '),
+            url: `${URLS.tasks}${id}/`,
+            url_edit: `${URLS.schedule}?task_id=${id}`,
+          };
+        }),
+      },
+    ].map(group => ({
+      title: group.title,
+      entries: group.entries.map(entry => {
+        const text = entry.text.toLowerCase();
+        return Object.freeze(Object.assign(entry, {text: text, parts: text.split(/[^\p{L}\p{N}]+/u)}));
+      }),
+    }));
+  }
+
+  // How well an entry matches the words typed, the lower the better, or null if it lacks one of them:
+  // 'us' is a whole part of 'netflix_us', the start of one in 'netflix_usa', and only inside of one in 'music'
+  function rank(entry, words) {
+    let total = 0;
+    for (const word of words) {
+      if (!entry.text.includes(word)) {
+        return null;
+      }
+      const start = word.replace(/^#/, '');
+      total += entry.parts.includes(start) ? 0 : entry.parts.some(part => part.startsWith(start)) ? 1 : 2;
+    }
+    return total;
+  }
+
+  const vm = new Vue({
+    el: '#quick-search',
+    data: {visible: false, query: '', active: 0, groups: [], state: 'empty'},  // state: empty|loading|ready|failed
+    computed: {
+      found() {
+        const words = this.query.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!words.length) {
+          return [];
+        }
+        let index = 0;  // among the results of all the groups
+        return this.groups.map(({title, entries}) => {
+          const matches = entries.map(entry => ({entry: entry, rank: rank(entry, words)}))
+            .filter(match => match.rank !== null).sort((a, b) => a.rank - b.rank);
+          return {
+            title: title + (matches.length > LIMIT ? ` (${LIMIT} of ${matches.length})` : ''),
+            results: matches.slice(0, LIMIT).map(({entry}) => ({entry: entry, index: index++})),
+          };
+        }).filter(group => group.results.length);
+      },
+      results() {
+        return this.found.map(group => group.results).flat();
+      },
+      message() {
+        if (this.state === 'failed') {
+          return 'Fail to load the nodes and timer tasks, check out the log of ScrapydWeb';
+        } else if (this.state !== 'ready') {
+          return 'Loading...';
+        }
+        return this.query.trim() ? 'Nothing found' : "Type parts of a name, e.g. 'netflix us'";
+      },
+    },
+    watch: {
+      query() {
+        this.active = 0;
+      },
+    },
+    methods: {
+      open() {
+        this.visible = true;
+        this.$nextTick(() => this.$refs.input.select());
+        if (this.state === 'empty' || this.state === 'failed') {
+          this.load();
+        }
+      },
+      close() {
+        this.visible = false;
+      },
+      async load() {
+        this.state = 'loading';
+        try {
+          const response = await fetch(URLS.search);
+          this.groups = Object.freeze(buildGroups(await response.json()));
+          this.state = 'ready';
+        } catch (err) {
+          console.log(err);
+          this.state = 'failed';
+        }
+      },
+      move(step) {
+        if (this.results.length) {
+          this.active = (this.active + step + this.results.length) % this.results.length;
+          this.$nextTick(() => this.$el.querySelector('li.active').scrollIntoView({block: 'nearest'}));
+        }
+      },
+      go() {
+        if (this.results.length) {
+          this.close();
+          showLoader();
+          location.href = this.results[this.active].entry.url;
+        }
+      },
+    },
+    template: `
+      <div>
+        <div v-if="visible" class="quick-search" @mousedown.self="close">
+          <div class="quick-search-box" role="dialog" aria-label="Search">
+            <input ref="input" v-model="query" type="text" placeholder="Search nodes, spiders and timer tasks"
+              autocomplete="off" spellcheck="false" @keydown.esc="close" @keydown.enter="go"
+              @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
+            <div class="quick-search-results">
+              <p v-if="!results.length">{{message}}</p>
+              <template v-for="group in found">
+                <h4>{{group.title}}</h4>
+                <ul>
+                  <li v-for="{entry, index} in group.results" :key="entry.url" :class="{active: index === active}"
+                    @mousemove="active = index">
+                    <a :href="entry.url">{{entry.name}} <span>{{entry.detail}}</span></a>
+                    <a v-if="entry.url_edit" :href="entry.url_edit">Edit</a>
+                  </li>
+                </ul>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>`,
+  });
+
+  document.addEventListener('keydown', event => {
+    if ((IS_MAC ? event.metaKey : event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      vm.visible ? vm.close() : vm.open();
+    }
+  });
+  my$('.quick-search-button kbd').innerText = IS_MAC ? '⌘K' : 'Ctrl+K';
+  return vm;
+})();
+</script>

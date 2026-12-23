@@ -120,6 +120,8 @@
   </div>
 {% endif %}
 
+  <a class="quick-search-button" onclick="quickSearch.open();">Search<kbd></kbd></a>
+
   <ul id="nav_daemonstatus">
     <li><a target="_blank" class="request" href="{{ SCRAPYD_SERVERS_PUBLIC_URLS[node-1] or 'http://' + SCRAPYD_SERVERS[node-1] }}">
         <svg class="icon" aria-hidden="true">
@@ -337,6 +339,8 @@
     </div>
   </div>
 </main>
+
+{% include 'scrapydweb/include_quick_search.html' %}
 
 <script>
 var loading = false;

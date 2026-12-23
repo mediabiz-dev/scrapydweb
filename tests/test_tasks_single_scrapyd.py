@@ -319,12 +319,20 @@ def test_check_task_not_exist(app, client):
 # TasksXhrView fire|pause|resume|remove|delete
 def test_task_xhr_fire(app, client):
     task_id = metadata['task_id']
+    __, js = req_single_scrapyd(app, client, view='tasks.xhr', kws=dict(node=NODE, action='list', task_id=task_id))
+    prev_task_result_id, = js['ids']
     # Note that the url_stats in the tasks page would be changed after a fire
     req_single_scrapyd(app, client, view='tasks.xhr', kws=dict(node=NODE, action='fire', task_id=task_id),
-                       jskws=dict(status=cst.OK, tip="Reload this page", url_jump=metadata['url_task_results']))
+                       jskws=dict(status=cst.OK, tip="Reload this page", url_jump=metadata['url_task_results'],
+                                  prev_task_result_id=prev_task_result_id))
     sleep()
     __, js = req_single_scrapyd(app, client, view='tasks.xhr', kws=dict(node=NODE, action='list', task_id=task_id))
     assert len(js['ids']) == 2
+    # How the bulk fire of the Timer Tasks page finds out that the task has run
+    __, js = req_single_scrapyd(app, client, url='/%s/tasks/xhr/query/?task_id=%s' % (NODE, task_id))
+    last_run = js['tasks'][0]['last_run']
+    assert last_run['task_result_id'] > prev_task_result_id
+    assert (last_run['pass_count'], last_run['fail_count']) == (1, 0)
     req_single_scrapyd(app, client, view='tasks', kws=dict(node=NODE, task_id=task_id), ins=":total='2'")
 
 

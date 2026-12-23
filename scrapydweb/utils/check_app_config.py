@@ -16,12 +16,14 @@ from ..vars import (ALLOWED_SCRAPYD_LOG_EXTENSIONS, ALERT_TRIGGER_KEYS,
                     SCHEDULER_STATE_DICT, STATE_PAUSED, STATE_RUNNING,
                     SCHEDULE_ADDITIONAL, STRICT_NAME_PATTERN, UA_DICT,
                     jobs_table_map)
+from .clean_jobs import clean_jobs
 from .send_email import send_email
 from .sub_process import init_logparser, init_poll
 
 
 logger = logging.getLogger(__name__)
 
+CLEAN_JOBS_INTERVAL = 3600  # See KEEP_JOBS_WITHIN_DAYS
 REPLACE_URL_NODE_PATTERN = re.compile(r'(:\d+/)\d+/')
 EMAIL_PATTERN = re.compile(r'^[^@]+@[^@]+\.[^@]+$')
 HASH = '#' * 100
@@ -307,6 +309,15 @@ def check_app_config(config):
         logger.info(scheduler.add_job(id='jobs_snapshot', replace_existing=True,
                                       func=create_jobs_snapshot, args=None, kwargs=kwargs,
                                       trigger='interval', seconds=JOBS_SNAPSHOT_INTERVAL,
+                                      misfire_grace_time=60, coalesce=True, max_instances=1, jobstore='memory'))
+
+    check_assert('KEEP_JOBS_WITHIN_DAYS', 0, int)
+    KEEP_JOBS_WITHIN_DAYS = config.get('KEEP_JOBS_WITHIN_DAYS', 0)
+    logger.info('KEEP_JOBS_WITHIN_DAYS: %s' % KEEP_JOBS_WITHIN_DAYS)
+    if KEEP_JOBS_WITHIN_DAYS:
+        logger.info(scheduler.add_job(id='clean_jobs', replace_existing=True,
+                                      func=clean_jobs, args=None, kwargs=dict(days=KEEP_JOBS_WITHIN_DAYS),
+                                      trigger='interval', seconds=CLEAN_JOBS_INTERVAL,
                                       misfire_grace_time=60, coalesce=True, max_instances=1, jobstore='memory'))
 
     check_assert('CHECK_TASK_RESULT_INTERVAL', 300, int)

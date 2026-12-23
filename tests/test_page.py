@@ -88,12 +88,32 @@ def test_switch_node_skip(app, client):
 # The values checked are kept in the query of the URL by column-key, the views ignoring them.
 def test_column_filters(app, client):
     ins = ['<span class="column-filter">{{label}}<el-popover', '{{option}}</el-checkbox>',
-           'mixins: [columnFiltersMixin(FILTER_COLUMNS)],', ':data="filteredTableData"']
+           'columnFiltersMixin(FILTER_COLUMNS),', ':data="filteredTableData"']
     column = 'column-key="%s" :filters="[]" :render-header="renderFilterHeader"'
     req(app, client, view='tasks', kws=dict(node=1, spider='s', hour='09h'),
         ins=ins + [column % key for key in ['task', 'name', 'project', 'spider', 'node', 'hour']])
     req(app, client, view='jobs', kws=dict(node=1, style='database', spider='s', job='j'),
         ins=ins + [column % key for key in ['project', 'spider', 'job', 'start', 'finish']] + ['deleteRow(scope.row)'])
+
+
+# The count of the rows selected, the bulk actions and the dialog with their results
+def test_bulk_actions(app, client):
+    ins = ['<span class="bulk-count">{{selectedLabel}}</span>', '@selection-change="handleSelectionChange"',
+           ':reserve-selection="true"', '<bulk-results v-if="bulk"', '<span class="bulk-name">{{entry.name}}</span>']
+    button = '''@click="bulkAction('%s')"'''
+    req(app, client, view='tasks', kws=dict(node=1),
+        ins=ins + [button % key for key in ['resume', 'pause', 'recreate', 'remove', 'fire', 'delete']] + [
+            "fetch('/1/tasks/xhr/query/?' + query)"])
+    req(app, client, view='jobs', kws=dict(node=1, style='database'),
+        ins=ins + ['row-key="id"'] + [button % key for key in ['stop', 'delete']])
+
+
+def test_quick_search(app, client):
+    ins = ['onclick="quickSearch.open();"', '<p v-if="!results.length">{{message}}</p>', "search: '/2/search/xhr/',",
+           "jobs: '/2/jobs/',", "tasks: '/2/tasks/',", "schedule: '/2/schedule/',"]
+    for view in ['servers', 'tasks', 'schedule', 'settings']:
+        req(app, client, view=view, kws=dict(node=2), ins=ins)
+    req(app, client, view='jobs', kws=dict(node=1, ui='mobile'), nos='quickSearch', mobileui=True)
 
 
 # <span>Cluster Reports</span>

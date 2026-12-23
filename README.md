@@ -34,6 +34,7 @@
   - :100: All Scrapyd JSON API Supported
   - :ballot_box_with_check: Group, filter and select any number of nodes
   - :computer_mouse: **Execute command on multinodes with just a few clicks**
+  - :mag_right: Press `Ctrl+K` (`⌘K` on macOS) in any page to jump to a node, to the jobs of a spider or to a timer task
 
 - :mag: Scrapy Log Analysis
   - :bar_chart: Stats collection
@@ -43,7 +44,7 @@
 - :battery: Enhancements
   - :package: **Auto packaging**
   - :male_detective: **Integrated with [:link: *LogParser*](https://github.com/my8100/logparser)**
-  - :alarm_clock: **Timer tasks**, also listed as JSON by `GET /1/tasks/xhr/query/?project=&spider=&name=` (all filters optional)
+  - :alarm_clock: **Timer tasks**, also listed as JSON by `GET /1/tasks/xhr/query/?project=&spider=&name=&task_id=` (all filters optional, `task_id` can be repeated)
   - :e-mail: **Monitor & Alert**
   - :iphone: Mobile UI
   - :closed_lock_with_key: Basic auth for web UI
@@ -87,6 +88,10 @@ ScrapydWeb is served with [uvicorn](https://www.uvicorn.org), running the Flask 
 When a burst of requests takes all the threads, the rest wait in a queue instead of failing.
 Set `WSGI_SERVER = 'werkzeug'` in the config file to serve with the Flask development server instead, which is also used whenever `DEBUG` is True.
 It runs in a single process, since the timer tasks, the MCP server and the metrics all live in it.
+
+The jobs of all the nodes are saved in the database and kept forever by default.
+Set `KEEP_JOBS_WITHIN_DAYS = 90` in the config file to delete the ones that finished more than 90 days ago, checking every hour.
+Their logs and items are not touched, but the deleted records can't be recovered.
 
 ### :globe_with_meridians: Browser Support
 The latest version of Google Chrome, Firefox, and Safari.

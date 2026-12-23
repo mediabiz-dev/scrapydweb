@@ -78,6 +78,13 @@ class JobsView(BaseView):
             self.logger.debug("Change per_page to %s", self.metadata['per_page'])
         self.page = request.args.get('page', default=1, type=int)
 
+        # Lists only the jobs of a spider, among all the jobs in the database.
+        # Not to be confused with ?project=&spider=, the values checked in the column filters of the page shown
+        self.only_project = request.args.get('only_project', '')
+        self.only_spider = request.args.get('only_spider', '')
+        if self.only_project or self.only_spider:
+            self.style = 'database'  # for this request only
+
         self.url = 'http://%s/jobs' % self.SCRAPYD_SERVER
         if self.SCRAPYD_SERVER_PUBLIC_URL:
             self.public_url = '%s/jobs' % self.SCRAPYD_SERVER_PUBLIC_URL
@@ -328,7 +335,12 @@ class JobsView(BaseView):
     def query_jobs(self):
         current_running_job_pids = [int(job['pid']) for job in self.jobs_backup if job['pid']]
         self.logger.debug("current_running_job_pids: %s", current_running_job_pids)
-        self.jobs_pagination = self.Job.query.filter_by(deleted=NOT_DELETED).order_by(
+        query = self.Job.query.filter_by(deleted=NOT_DELETED)
+        if self.only_project:
+            query = query.filter_by(project=self.only_project)
+        if self.only_spider:
+            query = query.filter_by(spider=self.only_spider)
+        self.jobs_pagination = query.order_by(
             self.Job.status.asc(), self.Job.finish.desc(), self.Job.start.asc(), self.Job.id.asc()).paginate(
             page=self.page, per_page=self.per_page, error_out=False)
         with db.session.no_autoflush:
@@ -441,6 +453,8 @@ class JobsView(BaseView):
         if self.style == 'database':
             self.kwargs.update(dict(
                 url_jobs_classic=url_for('jobs', node=self.node, style='classic'),
+                url_jobs_all=url_for('jobs', node=self.node),
+                only_jobs_of=' / '.join(filter(None, [self.only_project, self.only_spider])),
                 jobs=self.jobs_pagination
             ))
             return

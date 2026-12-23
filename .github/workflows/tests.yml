@@ -13,7 +13,7 @@ concurrency:
 jobs:
   test:
     name: py${{ matrix.python }}${{ matrix.variant && format(' ({0})', matrix.variant) || '' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # ubuntu-latest is 26.04 now, which has no Python 3.9
     timeout-minutes: 60
     strategy:
       fail-fast: false

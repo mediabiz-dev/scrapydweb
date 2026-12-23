@@ -260,6 +260,9 @@ def handle_route(app):
     from .views.overview.tasks import bp as bp_tasks_history
     app.register_blueprint(bp_tasks_history)
 
+    from .views.overview.search import SearchXhrView
+    register_view(SearchXhrView, 'search.xhr', [('search/xhr', None)])
+
     # Dashboard
     from .views.dashboard.jobs import JobsView, JobsXhrView
     register_view(JobsView, 'jobs', [('jobs', None)])

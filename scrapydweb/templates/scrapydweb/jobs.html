@@ -39,13 +39,20 @@
   <span id="logparser_last_update" style="color: #67c23a;"></span>
 </h2>
 <h3 id="logparser_alert" style="color: red; display: none;"></h3>
+{% if only_jobs_of %}
+<h3>Only the jobs of {{ only_jobs_of }}. <a class="link" href="{{ url_jobs_all }}">Show all</a></h3>
+{% endif %}
 
 <div id="app">
 <template>
   <el-button @click="clearFilters">Reset filters</el-button>
+  <span class="bulk-count">{{selectedLabel}}</span>
+  <el-button @click="bulkAction('stop')">STOP selected</el-button>
+  <el-button @click="bulkAction('delete')">DELETE selected</el-button>
   <el-table
     ref="multipleTable"
     :data="filteredTableData"
+    row-key="id"
     tooltip-effect="dark"
     empty-text="There is nothing to display."
     :max-height="maxHeight"
@@ -54,11 +61,13 @@
 
     highlight-current-row
     @current-change="handleSelectRow"
+    @selection-change="handleSelectionChange"
   >
     <!-- :size=`—` -->
     <!-- / — / medium / small / mini -->
     <!-- :default-sort="{prop: 'runtime', order: 'descending'}" -->
 
+    <el-table-column type="selection" align="center" :reserve-selection="true"></el-table-column>
     <el-table-column prop="index" label="Index" sortable align="center" width="50"></el-table-column>
     <!-- 'abcdefghi0abcdefghi0' -->
     <el-table-column prop="project" label="Project" sortable show-overflow-tooltip align="center" width="150" column-key="project" :filters="[]" :render-header="renderFilterHeader">
@@ -128,6 +137,7 @@
     @current-change="handleCurrentChange"
   >
   </el-pagination>
+  <bulk-results v-if="bulk" :bulk="bulk" @close="closeBulk"></bulk-results>
 </template>
 </div>
 
@@ -142,6 +152,7 @@ setTimeout("if(loading == false){window.location.reload(true);}else{console.log(
 #}
 
 {% include 'scrapydweb/include_column_filters.html' %}
+{% include 'scrapydweb/include_bulk_actions.html' %}
 
 <script>
 // size: — | medium | small | mini
@@ -160,8 +171,29 @@ const FILTER_COLUMNS = {
   finish: row => hourOf(row.finish),
 };
 
+const BULK_ACTIONS = {
+  stop: {
+    label: 'STOP',
+    confirm: 'Running jobs will be asked to shut down, pending ones will be cancelled.',
+    skip: row => row.finish ? 'Already finished' : row.to_be_killed ? `Scrapyd no longer lists it, kill ${row.pid} on the node` : '',
+    url: row => row.url_action,
+    done: 'Asked to stop',
+    check: js => js.prevstate ? '' : 'Not running any more',
+  },
+  delete: {
+    label: 'DELETE',
+    confirm: 'They will be removed from this page. Their logs and items stay on the node.',
+    skip: row => row.finish || row.to_be_killed ? '' : `Still ${row.start ? 'running' : 'pending'}, STOP it first`,
+    url: row => row.url_delete,
+    done: 'Deleted',
+  },
+};
+
 var Main = {
-  mixins: [columnFiltersMixin(FILTER_COLUMNS)],
+  mixins: [
+    columnFiltersMixin(FILTER_COLUMNS),
+    bulkActionsMixin({itemName: 'job', rowName: row => `${row.spider} ${row.job}`, actions: BULK_ACTIONS}),
+  ],
   data() {
     return {
       size: {% if jobs.per_page > 10 %}'mini'{% else %}'—'{% endif %},
@@ -226,6 +258,7 @@ var Main = {
     },
     deleteRow(row) {
       deleteRowXHR(row.url_delete);
+      this.$refs.multipleTable.toggleRowSelection(row, false);
       this.tableData.splice(this.tableData.indexOf(row), 1);
     },
     handleActionClick(url) {

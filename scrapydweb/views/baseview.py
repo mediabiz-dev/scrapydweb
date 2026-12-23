@@ -119,6 +119,7 @@ class BaseView(View):
         # Timer Tasks
         self.scheduler = scheduler
         self.JOBS_SNAPSHOT_INTERVAL = app.config.get('JOBS_SNAPSHOT_INTERVAL', 300)
+        self.KEEP_JOBS_WITHIN_DAYS = app.config.get('KEEP_JOBS_WITHIN_DAYS', 0)
         self.CHECK_TASK_RESULT_INTERVAL = app.config.get('CHECK_TASK_RESULT_INTERVAL', 300)
         self.KEEP_TASK_RESULT_LIMIT = app.config.get('KEEP_TASK_RESULT_LIMIT', 1000)
         self.KEEP_TASK_RESULT_WITHIN_DAYS = app.config.get('KEEP_TASK_RESULT_WITHIN_DAYS', 31)
@@ -390,6 +391,7 @@ class BaseView(View):
             g.url_menu_sendtext = url_for('sendtext', node=self.node)
             g.url_menu_parse = url_for('parse.upload', node=self.node)
             g.url_menu_settings = url_for('settings', node=self.node)
+            g.url_search = url_for('search.xhr', node=self.node)
             g.url_menu_mobileui = url_for('index', node=self.node, ui='mobile')
             g.scheduler_state_paused = self.scheduler.state == STATE_PAUSED and self.any_running_apscheduler_jobs
             g.scheduler_state_running = self.scheduler.state == STATE_RUNNING and self.any_running_apscheduler_jobs

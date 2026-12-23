@@ -405,6 +405,8 @@ def test_query_tasks(app, client):
         assert query(project='query_project', spider='s1') == (2, [names[0], names[2]])
         assert query(name=names[1]) == (1, [names[1]])
         assert query(name=names[1], spider='s1') == (0, [])
+        __, js = req(app, client, url='/1/tasks/xhr/query/?task_id=%s&task_id=%s' % (task_ids[2], task_ids[0]))
+        assert (js['total'], [task['name'] for task in js['tasks']]) == (2, [names[0], names[2]])
         __, js = req(app, client, view='tasks.xhr', kws=dict(node=1, action='query', name=names[0]))
         task = js['tasks'][0]
         assert task['task_id'] == task_ids[0]
@@ -415,4 +417,28 @@ def test_query_tasks(app, client):
         with app.app_context():
             for task_id in task_ids:
                 db.session.delete(Task.query.get(task_id))
+            db.session.commit()
+
+
+def test_recreate_task_fail(app, client):
+    with app.app_context():
+        task = Task(name='recreate_task', trigger='cron', project='recreate_project', version='v', spider='s',
+                    jobid='j', settings_arguments='{}', selected_node_names='["127.0.0.1:6800"]', year='2036',
+                    month='*', day='*', week='*', day_of_week='*', hour='*', minute='*', second='10/*', jitter=0,
+                    misfire_grace_time=600, coalesce='True', max_instances=1)
+        db.session.add(task)
+        db.session.commit()
+        task_id = task.id
+    try:
+        req(app, client, view='tasks.xhr', kws=dict(node=1, action='recreate', task_id=task_id),
+            jskws=dict(status=cst.ERROR, message='Unrecognized expression "10/*" for field "second"'))
+        with app.app_context():
+            Task.query.get(task_id).second = '0'
+            db.session.commit()
+        req(app, client, view='tasks.xhr', kws=dict(node=1, action='recreate', task_id=task_id),
+            jskws=dict(status=cst.OK))
+        req(app, client, view='tasks.xhr', kws=dict(node=1, action='remove', task_id=task_id), jskws=dict(status=cst.OK))
+    finally:
+        with app.app_context():
+            db.session.delete(Task.query.get(task_id))
             db.session.commit()

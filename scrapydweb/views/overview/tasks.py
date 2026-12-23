@@ -121,6 +121,7 @@ class TasksView(BaseView):
             url_add_task=url_for('schedule', node=self.node, add_task='True'),
             scheduler_action_button=scheduler_action_button,
             url_scheduler_action=url_scheduler_action,
+            url_tasks_query=url_for('tasks.xhr', node=self.node, action='query'),
             url_tasks_history=url_for('tasks.history')
         )
 
@@ -340,7 +341,7 @@ class TasksXhrView(BaseView):
             self.fire_task()
         elif self.action == 'list':  # For test only
             self.list_tasks_or_results()
-        elif self.action == 'query':  # list the tasks with their details, filtered by ?project=&spider=&name=
+        elif self.action == 'query':  # list the tasks with their details, filtered by ?project=&spider=&name=&task_id=
             self.query_task_details()
         elif self.action == 'recreate':
             self.recreate_task()
@@ -398,6 +399,9 @@ class TasksXhrView(BaseView):
             self.js['status'] = self.ERROR
             self.js['message'] = "apscheduler_job #%s is paused, resume it first. " % self.task_id
             return
+        # The run is recorded later on, in a thread of the scheduler: it's the one with a newer task_result
+        self.js['prev_task_result_id'] = db.session.query(func.max(TaskResult.id)).filter(
+            TaskResult.task_id == self.task_id).scalar() or 0
         self.apscheduler_job.modify(next_run_time=datetime.now())
         self.js['tip'] = "Reload this page several seconds later to check out the fire result. "
         self.js['url_jump'] = url_for('tasks', node=self.node, task_id=self.task_id)
@@ -435,6 +439,9 @@ class TasksXhrView(BaseView):
         run_view.to_update_task = True
         run_view.task.update_time = datetime.now()
         run_view.add_update_task()
+        if not run_view.add_task_result:
+            self.js['status'] = self.ERROR
+            self.js['message'] = run_view.add_task_error
 
     def dump_task_data(self):
         if not self.task:
@@ -493,7 +500,8 @@ class TasksXhrView(BaseView):
         self.js['scheduler'] = SCHEDULER_STATE_DICT[self.scheduler.state]
         self.js['total'], self.js['tasks'] = query_timer_tasks(project=request.args.get('project'),
                                                                spider=request.args.get('spider'),
-                                                               name=request.args.get('name'))
+                                                               name=request.args.get('name'),
+                                                               task_ids=request.args.getlist('task_id', type=int))
 
     def delete_outdated_task_results(self):
         # The condition equals to: pass_count != 0 or fail_count != 0
