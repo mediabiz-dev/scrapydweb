@@ -56,18 +56,18 @@
       </template>
     </el-table-column>
 
-    <el-table-column prop="spider" label="Spider" sortable align="center" width="150" show-overflow-tooltip></el-table-column>
-    <el-table-column prop="start" label="Start" sortable align="center" width="145"></el-table-column>
-    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" width="125"></el-table-column>
+    <el-table-column prop="spider" label="Spider" sortable align="center" min-width="120" show-overflow-tooltip></el-table-column>
+    <el-table-column prop="start" label="Start" sortable align="center" min-width="142"></el-table-column>
+    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" min-width="90"></el-table-column>
 
 {% include 'scrapydweb/include_reports_template_table.html' %}
 
-    <el-table-column prop="project" label="Project" sortable align="center" width="150" show-overflow-tooltip></el-table-column>
-    <el-table-column prop="spider" label="Spider" sortable align="center" width="150" show-overflow-tooltip></el-table-column>
-    <el-table-column prop="job" label="job" sortable align="center" width="250" show-overflow-tooltip></el-table-column>
-    <el-table-column prop="start" label="Start" sortable align="center" width="145"></el-table-column>
-    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" width="125"></el-table-column>
-    <el-table-column prop="finish" label="Finish" sortable align="center" width="145"></el-table-column>
+    <el-table-column prop="project" label="Project" sortable align="center" min-width="90" show-overflow-tooltip></el-table-column>
+    <el-table-column prop="spider" label="Spider" sortable align="center" min-width="120" show-overflow-tooltip></el-table-column>
+    <el-table-column prop="job" label="job" sortable align="center" min-width="140" show-overflow-tooltip></el-table-column>
+    <el-table-column prop="start" label="Start" sortable align="center" min-width="142"></el-table-column>
+    <el-table-column prop="runtime" label="Runtime" sortable :sort-method="sortRuntime" :sort-orders="sortOrders" align="center" min-width="90"></el-table-column>
+    <el-table-column prop="finish" label="Finish" sortable align="center" min-width="142"></el-table-column>
   </el-table>
 </template>
 </div>

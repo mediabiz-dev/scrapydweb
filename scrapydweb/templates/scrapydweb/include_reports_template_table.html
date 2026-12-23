@@ -9,13 +9,13 @@
       </template>
     </el-table-column>
 
-    <el-table-column prop="reason" label="Reason" sortable align="center" width="120" show-overflow-tooltip>
+    <el-table-column prop="reason" label="Reason" sortable align="center" min-width="82" show-overflow-tooltip>
       <template slot-scope="scope">
         <p :class="scope.row.reason_class">{{scope.row.reason}}</p>
       </template>
     </el-table-column>
 
-    <el-table-column prop="log_critical_count" label="Critical" sortable align="center" width="75">
+    <el-table-column prop="log_critical_count" label="Critical" sortable align="center" width="82">
       <template slot-scope="scope">
         <p :class="scope.row.log_critical_class">{{scope.row.log_critical_count}}</p>
       </template>
@@ -25,12 +25,12 @@
         <p :class="scope.row.log_error_class">{{scope.row.log_error_count}}</p>
       </template>
     </el-table-column>
-    <el-table-column prop="log_warning_count" label="Warning" sortable align="center" width="85">
+    <el-table-column prop="log_warning_count" label="Warning" sortable align="center" width="90">
       <template slot-scope="scope">
         <p :class="scope.row.log_warning_class">{{scope.row.log_warning_count}}</p>
       </template>
     </el-table-column>
-    <el-table-column prop="log_redirect_count" label="Redirect" sortable align="center" width="85">
+    <el-table-column prop="log_redirect_count" label="Redirect" sortable align="center" width="90">
       <template slot-scope="scope">
         <p :class="scope.row.log_redirect_class">{{scope.row.log_redirect_count}}</p>
       </template>
@@ -46,4 +46,4 @@
       </template>
     </el-table-column>
 
-    <el-table-column prop="latest_item" label="latest_item" sortable align="center" width="200" show-overflow-tooltip></el-table-column>
+    <el-table-column prop="latest_item" label="latest_item" sortable align="center" min-width="110" show-overflow-tooltip></el-table-column>

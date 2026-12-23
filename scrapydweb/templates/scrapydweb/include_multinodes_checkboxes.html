@@ -23,7 +23,7 @@
             <span> --- {{ server.group }} --- </span>
             {% endif %}
 
-            <label id="label_{{ loop.index }}" for="checkbox_{{ loop.index }}" {% if loop.index == node %}style="color: #409EFF; font-weight: 700;"{% endif %}>
+            <label id="label_{{ loop.index }}" for="checkbox_{{ loop.index }}" {% if loop.index == node %}style="color: var(--text-blue); font-weight: 700;"{% endif %}>
               <input type="checkbox" id="checkbox_{{ loop.index }}" name="{{ loop.index }}"
               {% if loop.index in selected_nodes %}checked{% endif %} />[{{ loop.index }}] {{ server }}
             </label>

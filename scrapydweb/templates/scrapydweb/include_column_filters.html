@@ -8,7 +8,7 @@
 .el-table th.is-center > .cell:has(> .column-filter) {justify-content: center;}
 .column-filter, .column-filter > span {display: contents;}
 .column-filter .el-table__column-filter-trigger {order: 1;}
-.el-table__column-filter-trigger i.column-filter-active {color: #409EFF;}
+.el-table__column-filter-trigger i.column-filter-active {color: var(--text-blue);}
 .column-filter-options {
   max-height: 280px;
   overflow-y: auto;
@@ -16,11 +16,14 @@
 }
 .column-filter-options .el-checkbox {
   display: block;
-  margin: 0 5px 8px 5px;
+  margin: 0 0 2px;
+  padding: 3px 5px;
+  border-radius: 4px;
 }
-.column-filter-options .el-checkbox + .el-checkbox {margin-left: 5px;}
+.column-filter-options .el-checkbox + .el-checkbox {margin-left: 0;}
+.column-filter-options .el-checkbox.active {background: var(--tint-blue);}
 .column-filter-footer {
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--border);
   margin-top: 2px;
 }
 </style>
@@ -28,34 +31,70 @@
 <script>
 // The header of a filtered column: checking some of the values listed keeps only their rows,
 // typing a name or part of it narrows down the values listed. They are rendered only while shown, hundreds at times.
+// With the keyboard: Enter opens it, the arrows move among the values, Enter checks or unchecks one, Esc closes it.
 Vue.component('column-filter', {
   props: {label: String, options: Array, checked: Array, visible: Boolean},
   data() {
-    return {query: ''};
+    return {
+      query: '',
+      active: null,  // the value that Enter checks or unchecks
+    };
   },
   computed: {
     // The values matching the query, plus the checked ones, so that they can still be unchecked
     shownOptions() {
-      const query = this.query.trim().toLowerCase();
-      return this.options.filter(option => option.toLowerCase().includes(query) || this.checked.includes(option));
+      return this.options.filter(option => this.matches(option) || this.checked.includes(option));
     },
   },
   watch: {
     visible(visible) {  // every time it is shown, the whole list is
-      if (!visible) {
+      if (visible) {
+        this.$nextTick(() => this.$refs.input.focus());
+      } else {
         this.query = '';
+        this.active = null;
       }
+    },
+    query(query) {  // the first match, not a checked value listed before it
+      this.active = query.trim() && this.shownOptions.find(this.matches) || null;
+    },
+  },
+  methods: {
+    matches(option) {
+      return option.toLowerCase().includes(this.query.trim().toLowerCase());
+    },
+    move(step) {
+      const options = this.shownOptions;
+      if (options.length) {
+        const index = options.indexOf(this.active);
+        this.active = options[index < 0 ? (step > 0 ? 0 : options.length - 1) : (index + step + options.length) % options.length];
+        this.$nextTick(() => this.$refs.options.$el.querySelector('.active').scrollIntoView({block: 'nearest'}));
+      }
+    },
+    toggleActive() {
+      if (this.shownOptions.includes(this.active)) {
+        this.$emit('check', this.checked.includes(this.active) ?
+          this.checked.filter(option => option !== this.active) : this.checked.concat(this.active));
+      }
+    },
+    close() {
+      this.$emit('close');
+      this.$refs.trigger.focus();
     },
   },
   template: `
-    <span class="column-filter">{{label}}<el-popover placement="bottom" trigger="manual" :value="visible" @after-enter="$refs.input.focus()">
-      <el-input ref="input" v-model="query" size="mini" clearable placeholder="Type a name or part of it"
-        @keyup.esc.native="$emit('close')"></el-input>
-      <el-checkbox-group v-if="visible" class="column-filter-options" :value="checked" @input="$emit('check', $event)">
-        <el-checkbox v-for="option in shownOptions" :key="option" :label="option">{{option}}</el-checkbox>
-      </el-checkbox-group>
-      <div class="column-filter-footer"><el-button type="text" size="mini" @click="query = ''; $emit('check', [])">reset</el-button></div>
-      <span slot="reference" class="el-table__column-filter-trigger" @click.stop="$emit('toggle')">
+    <span class="column-filter">{{label}}<el-popover placement="bottom" trigger="manual" :value="visible">
+      <div @keydown.esc="close" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)">
+        <el-input ref="input" v-model="query" size="mini" clearable placeholder="Type a name or part of it"
+          @keydown.enter.native.prevent="toggleActive"></el-input>
+        <el-checkbox-group v-if="visible" ref="options" class="column-filter-options" :value="checked" @input="$emit('check', $event)">
+          <el-checkbox v-for="option in shownOptions" :key="option" :label="option" :class="{active: option === active}">{{option}}</el-checkbox>
+        </el-checkbox-group>
+        <div class="column-filter-footer"><el-button type="text" size="mini" @click="query = ''; $emit('check', [])">reset</el-button></div>
+      </div>
+      <span slot="reference" ref="trigger" class="el-table__column-filter-trigger" role="button" :aria-label="'Filter by ' + label"
+        @click.stop="$emit('toggle')" @keydown.enter.prevent="$emit('toggle')" @keydown.space.prevent="$emit('toggle')"
+        @keydown.down.prevent="visible || $emit('toggle')">
         <i :class="[visible ? 'el-icon-arrow-up' : 'el-icon-arrow-down', {'column-filter-active': checked.length}]"></i>
       </span>
     </el-popover></span>`,

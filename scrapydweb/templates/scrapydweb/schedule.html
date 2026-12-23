@@ -19,14 +19,15 @@
     }
     #app {padding-top: 16px;}
     #cmd {
-      background-color: #e3e3e3;
+      background-color: var(--surface-disabled);
       cursor: not-allowed;
       opacity: 1;
     }
     #help li span{
-      background: #fff;
-      border: solid 1px #e1e4e5;
-      color: #E74C3C;
+      background: var(--code-bg);
+      border: solid 1px var(--border);
+      border-radius: 4px;
+      color: var(--text-red);
       font-size: 90%;
       max-width: 100%;
       padding: 2px 5px;
@@ -38,13 +39,13 @@
 
     .el-select {width: 300px;}
     .el-switch__core {
-      background: #e3e3e3;
-      border: 1px solid #e3e3e3;
+      background: var(--border-strong);
+      border: 1px solid var(--border-strong);
     }
 
-    #settings_arguments .el-form-item__label {color: #409EFF;}
-    #time_task .el-form-item__label {color: #feb324;}
-    #time_task .main_settings .el-form-item__label {color: #67c23a;}
+    #settings_arguments .el-form-item__label {color: var(--text-blue);}
+    #time_task .el-form-item__label {color: var(--text-orange);}
+    #time_task .main_settings .el-form-item__label {color: var(--accent);}
 
     #multinodes .link {margin-left: 200px;}
     #multinodes .key {width: 188px;}
@@ -120,27 +121,27 @@ print(get_localzone())</pre>
     <el-form id="form" :rules="rules" ref="form" :model="form" label-width="200px">
 
       <el-form-item label="Scrapyd server">
-        <el-select id="node" v-model="form.selectedSCRAPYD_SERVER" placeholder="Select a node" @change="loadSCRAPYD_SERVERS">
+        <search-select id="node" v-model="form.selectedSCRAPYD_SERVER" placeholder="Select a node" @change="loadSCRAPYD_SERVERS">
           <el-option v-for="SCRAPYD_SERVER in SCRAPYD_SERVERS" :key="SCRAPYD_SERVER" :label="SCRAPYD_SERVER" :value="SCRAPYD_SERVER"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
       <el-form-item label="project" prop="selectedProject">
-        <el-select id="projects" v-model="form.selectedProject" placeholder="Select a project" @visible-change="loadProjects" @change="loadVersions" no-data-text="No projects found">
+        <search-select id="projects" v-model="form.selectedProject" placeholder="Select a project" @visible-change="loadProjects" @change="loadVersions" no-data-text="No projects found">
           <el-option v-for="project in projects" :key="project" :label="project" :value="project"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
       <el-form-item label="_version" prop="selectedVersion">
-        <el-select id="versions" v-model="form.selectedVersion" placeholder="Select a version" no-data-text="Select a project first..." @change="loadSpiders">
+        <search-select id="versions" v-model="form.selectedVersion" placeholder="Select a version" no-data-text="Select a project first..." @change="loadSpiders">
           <el-option v-for="version in versions" :key="version" :label="version" :value="version"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
       <el-form-item label="spider" prop="selectedSpider">
-        <el-select id="spiders" v-model="form.selectedSpider" placeholder="Select a spider" no-data-text="Select a version first...">
+        <search-select id="spiders" v-model="form.selectedSpider" placeholder="Select a spider" no-data-text="Select a version first...">
           <el-option v-for="spider in spiders" :key="spider" :label="spider" :value="spider"></el-option>
-        </el-select>
+        </search-select>
       </el-form-item>
 
 
@@ -206,7 +207,7 @@ print(get_localzone())</pre>
 
 
       <el-form-item label="timer task">
-        <el-switch v-model="form.expandTimerTask" @change='timerTaskSwitch' active-color="#67c23a"></el-switch>
+        <el-switch v-model="form.expandTimerTask" @change='timerTaskSwitch' active-color="var(--fill-green)"></el-switch>
       </el-form-item>
 
       <div id="time_task" v-show="form.expandTimerTask">
@@ -374,7 +375,7 @@ print(get_localzone())</pre>
         </el-form-item>
 
         <el-form-item class="main_settings" label="show more timer settings">
-          <el-switch v-model="form.expandTimerTaskMoreSettings" active-color="#feb324"></el-switch>
+          <el-switch v-model="form.expandTimerTaskMoreSettings" active-color="var(--fill-orange)"></el-switch>
         </el-form-item>
       </div>
 
@@ -398,13 +399,15 @@ print(get_localzone())</pre>
     {% endif %}
     </form>
 
-    <div style="margin: 34px 0 16px 200px;">
+    <div class="form-buttons" style="margin: 34px 0 16px 200px;">
       <a class="button warning big" href="javascript:;" onclick="vm.checkCMD('form');">Check CMD</a>
       <a id="run_spider" class="button safe big" href="javascript:;" onclick="runSpider('form');">Run Spider</a>
     </div>
   </div>
 </div>
 
+
+{% include 'scrapydweb/include_search_select.html' %}
 
 <script>
 var url_listprojects = "{{ url_listprojects }}";
@@ -476,7 +479,7 @@ function handleMessage(message){
   } else {
     my$('#message').innerHTML = message;
     my$('#message').style.display = 'block';
-    my$('#message').style.border = "1px solid #f56c6c";
+    my$('#message').style.border = "1px solid var(--text-red)";
   }
 }
 

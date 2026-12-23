@@ -1,0 +1,71 @@
+<script>
+// An el-select with its options narrowed down by typing a part of them, also right after moving to it with Tab.
+// The arrows move among the options, Enter selects one, Esc closes the list.
+Vue.component('search-select', {
+  extends: ELEMENT.Select,
+
+  props: {
+    filterable: {type: Boolean, default: true},
+    defaultFirstOption: {type: Boolean, default: true},
+    noMatchText: {type: String, default: 'No match'},
+  },
+
+  mounted() {
+    // Not with v-on, which would show the list, and make the input editable, only after the key typed is lost
+    this.$el.addEventListener('keydown', event => {
+      if (!this.visible && !this.selectDisabled && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        this.visible = true;
+        if (event.key === ' ') {
+          event.preventDefault();
+        }
+      }
+    }, true);
+  },
+
+  watch: {
+    // The options loaded after typing are narrowed down too
+    options() {
+      if (this.visible && this.isTyped()) {
+        this.previousQuery = null;
+        this.handleQueryChange(this.query);
+      }
+    },
+  },
+
+  methods: {
+    // Whether the text in the input was typed, instead of being the label of the option selected
+    isTyped() {
+      return Boolean(this.query) && this.query !== this.selected.currentLabel;
+    },
+    // Moving to it with Tab doesn't show the list, as in an el-select that is not filterable:
+    // showing the projects loads them again and clears the one selected
+    handleFocus(event) {
+      if (this.softFocus) {
+        this.softFocus = false;
+      } else {
+        this.$emit('focus', event);
+      }
+    },
+    // A click in the text typed doesn't hide the list
+    toggleMenu(event) {
+      if (!(this.visible && event && event.target.tagName === 'INPUT')) {
+        ELEMENT.Select.methods.toggleMenu.call(this);
+      }
+    },
+    // The option that Enter selects: the one with exactly the text typed, otherwise the first match
+    checkDefaultFirstOption() {
+      const query = (this.query || '').toLowerCase();
+      const isExact = option => String(option.currentLabel).toLowerCase() === query;
+      const matches = query ? this.options.filter(option => option.visible && !option.disabled) : [];
+      this.hoverIndex = this.options.indexOf(matches.find(isExact) || matches[0]);
+    },
+    // Enter may come before the last key typed is released, which is when the options are narrowed down
+    selectOption() {
+      if (this.visible) {
+        this.onInputChange();
+      }
+      ELEMENT.Select.methods.selectOption.call(this);
+    },
+  },
+});
+</script>

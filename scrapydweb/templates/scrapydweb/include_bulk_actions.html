@@ -1,10 +1,34 @@
 <style>
+/* The number of selected rows, right above their checkboxes, then what to do with them */
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.table-toolbar .el-button {margin: 0;}
+.table-toolbar .reset-filters {margin-left: auto;}
 .bulk-count {
-  display: inline-block;
-  min-width: 90px;
-  margin: 0 10px;
+  min-width: 84px;
+  padding-left: 11px;
+  color: var(--text-strong);
   font-size: 14px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+/* On phones, the actions in rows of three below the count and the reset button */
+@media (max-width: 760px) {
+  .bulk-count {
+    flex: 1 1 calc(100% - 150px);
+    min-width: 0;
+  }
+  .table-toolbar .reset-filters {order: 1;}
+  .table-toolbar .el-button:not(.reset-filters) {
+    order: 2;
+    flex: 1 0 30%;
+  }
+  .table-toolbar .el-button {padding: 10px 12px;}
 }
 .bulk-confirm ul {margin: 8px 0;}
 .bulk-confirm li {
@@ -12,28 +36,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bulk-confirm .bulk-warning {color: #f56c6c;}
+.bulk-confirm .bulk-warning {color: var(--text-red);}
 .bulk-results {
   max-height: 60vh;
   overflow-y: auto;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--border);
 }
 .bulk-results li {
   display: flex;
   align-items: baseline;
   padding: 6px 0;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--border);
   line-height: 20px;
 }
 .bulk-results li > * {margin-right: 12px;}
 .bulk-state {
   flex: 0 0 80px;
   font-weight: bold;
-  color: #909399;
+  color: var(--text-muted);
 }
-.bulk-state.ok {color: #67c23a;}
-.bulk-state.failed {color: #f56c6c;}
-.bulk-state.running, .bulk-state.late {color: #e6a23c;}
+.bulk-state.ok {color: var(--text-green);}
+.bulk-state.failed {color: var(--text-red);}
+.bulk-state.running, .bulk-state.late {color: var(--text-orange);}
 .bulk-name {flex: 0 0 45%; overflow-wrap: anywhere;}
 .bulk-message {flex: 1; overflow-wrap: anywhere;}
 </style>

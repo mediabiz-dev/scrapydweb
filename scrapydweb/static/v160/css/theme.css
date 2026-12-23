@@ -1,0 +1,161 @@
+/* The colours of the web UI, in the light and in the dark theme. See js/theme.js for how the theme is chosen */
+:root {
+    color-scheme: light;
+
+    --bg: #f3f5f7;
+    --surface: #fff;  /* cards, tables, the top bar */
+    --surface-alt: #f8f9fb;  /* the header and the even rows of the tables */
+    --surface-hover: #f1f4f8;
+    --surface-disabled: #eceff3;
+    --raised: #fff;  /* menus, popovers and dialogs */
+    --code-bg: #e9ecf1;
+    --border: #e6e9ee;
+    --border-strong: #d6dae1;  /* inputs and buttons */
+    --shadow: 0 1px 3px rgba(16, 24, 40, .08);
+    --shadow-raised: 0 6px 24px rgba(16, 24, 40, .16);
+    --backdrop: rgba(16, 24, 40, .4);
+    --tooltip-bg: #303133;
+    --scrollbar: rgba(144, 147, 153, .4);
+
+    --text: #4d5462;
+    --text-strong: #252b35;
+    --text-muted: #69717f;
+    --text-disabled: #b9bfc9;
+    --link: #1f6ea8;
+    --link-hover: #409eff;
+    --text-blue: #1b6fca;
+    --text-green: #39801f;
+    --text-orange: #b36f00;
+    --text-red: #d92d30;
+
+    /* The background of the buttons, under a white text: the same in both themes */
+    --fill-blue: #409eff;
+    --fill-green: #67c23a;
+    --fill-orange: #feb324;
+    --fill-red: #fd6b6e;
+    --fill-grey: #909399;
+    --fill-purple: #7e57c2;
+
+    /* Green in the light theme only */
+    --accent: var(--fill-green);
+    --accent-border: var(--fill-green);
+    --notice-text: var(--text-green);
+    --notice-bg: var(--tint-green);
+
+    --tint-green-base: #67c23a;
+    --tint: 90%;  /* how much of the background is left in the tints below */
+    --tint-border: 70%;
+
+    --sidebar-bg: #343131;
+    --sidebar-border: transparent;
+    --sidebar-hover: rgba(255, 255, 255, .06);
+    --sidebar-text: #a6a6a6;
+    --sidebar-text-strong: #fff;
+    --sidebar-active: #409eff;
+    --brand: #feb324;
+    --logo-text: #fff;
+    --logo-bg: var(--brand);
+
+    --chart-1: #1f78d8;
+    --chart-2: #e08a00;
+    --icon-dark: #1c374b;  /* of the icons with colours of their own */
+    --icon-green: #67c23a;
+}
+
+/* Black for OLED screens: the borders, not the backgrounds, set the parts of a page apart */
+html.dark {
+    color-scheme: dark;
+
+    --bg: #000;
+    --surface: #000;
+    --surface-alt: #0b0b0d;
+    --surface-hover: #18191c;
+    --surface-disabled: #141518;
+    --raised: #111214;
+    --code-bg: #0b0b0d;
+    --border: #232529;
+    --border-strong: #3a3d44;
+    --shadow: none;
+    --shadow-raised: 0 0 0 1px #2c2f35, 0 8px 28px rgba(0, 0, 0, .8);
+    --backdrop: rgba(0, 0, 0, .6);
+    --tooltip-bg: #2b2e34;
+
+    --text: #c9ccd1;
+    --text-strong: #f2f3f5;
+    --text-muted: #91959e;
+    --text-disabled: #5f646d;
+    --link: #62b0f4;
+    --link-hover: #92caff;
+    --text-blue: #5aabff;
+    --text-green: #3fb950;
+    --text-orange: #f5b340;
+    --text-red: #ff7b7d;
+
+    --accent: var(--text);
+    --accent-border: var(--border-strong);
+    --notice-text: var(--text-muted);
+    --notice-bg: var(--raised);
+
+    --tint-green-base: #3fb950;
+    --tint: 82%;
+    --tint-border: 60%;
+
+    --sidebar-border: #232529;
+    --sidebar-bg: #000;
+    --logo-text: #c2e6ff;
+    --logo-bg: #0d2847;  /* a dark shade of the blue of the links */
+
+    --chart-1: #5aabff;
+    --chart-2: #f5b340;
+    --icon-dark: #a9b4bd;
+    --icon-green: #3fb950;
+}
+
+:root {
+    --tint-blue: color-mix(in srgb, #409eff, var(--surface) var(--tint));
+    --tint-green: color-mix(in srgb, var(--tint-green-base), var(--surface) var(--tint));
+    --tint-orange: color-mix(in srgb, #feb324, var(--surface) var(--tint));
+    --tint-red: color-mix(in srgb, #fd6b6e, var(--surface) var(--tint));
+    --tint-blue-border: color-mix(in srgb, #409eff, var(--surface) var(--tint-border));
+    --tint-green-border: color-mix(in srgb, var(--tint-green-base), var(--surface) var(--tint-border));
+    --tint-orange-border: color-mix(in srgb, #feb324, var(--surface) var(--tint-border));
+    --tint-red-border: color-mix(in srgb, #fd6b6e, var(--surface) var(--tint-border));
+}
+
+html {scrollbar-color: var(--scrollbar) transparent;}
+
+path[fill="#1C374B"], path[fill="#000000"] {fill: var(--icon-dark);}
+path[fill="#67c23a"] {fill: var(--icon-green);}
+
+/* The pages of Scrapyd and the GitHub button have no dark theme */
+iframe {color-scheme: light;}
+
+::placeholder {color: var(--text-disabled);}
+
+
+/* The button in the top bar */
+.theme-button {
+    flex-shrink: 0;
+    align-self: center;
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.theme-button:hover {color: var(--text-blue); border-color: var(--text-blue);}
+.theme-button svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.theme-button .sun, html.dark .theme-button .moon {display: none;}
+html.dark .theme-button .sun {display: block;}

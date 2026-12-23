@@ -47,6 +47,7 @@
   - :alarm_clock: **Timer tasks**, also listed as JSON by `GET /1/tasks/xhr/query/?project=&spider=&name=&task_id=` (all filters optional, `task_id` can be repeated)
   - :e-mail: **Monitor & Alert**
   - :iphone: Mobile UI
+  - :new_moon: Dark theme, following the system until you pick one with the button in the top bar
   - :closed_lock_with_key: Basic auth for web UI
 
 </details>

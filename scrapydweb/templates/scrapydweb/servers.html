@@ -13,25 +13,26 @@
     margin-top: 1px;
   }
   #invert_selection {margin-top: 7px;}
-  .el-button--warning.is-plain {color: #feb324;}
+  .el-button--warning.is-plain {color: var(--fill-orange);}
   .el-button--warning.is-plain:active, .el-button--warning.is-plain:focus, .el-button--warning.is-plain:hover {
-    background: #feb324;
-    border-color: #feb324;
+    background: var(--fill-orange);
+    border-color: var(--fill-orange);
   }
-  #total .el-badge__content {background-color: #67c23a;}
-  #displayed .el-badge__content {background-color: #67c23a;}
-  #selected .el-badge__content {background-color: #fd6b6e;} /* red */
+  #total .el-badge__content {background-color: var(--fill-green);}
+  #displayed .el-badge__content {background-color: var(--fill-green);}
+  #selected .el-badge__content {background-color: var(--fill-red);} /* red */
   .el-button.is-disabled {cursor: default;}
+  .item .el-button.is-disabled {color: var(--text-muted);}
   .el-button.is-disabled:hover {cursor: default;}
-  .el-button--danger {background-color: #fd6b6e;}
-  .el-button--warning {background-color: #feb324;} /* orange */
+  .el-button--danger {background-color: var(--fill-red);}
+  .el-button--warning {background-color: var(--fill-orange);} /* orange */
   .el-button {
     border: 0;
     font-size: 18px;
   }
   .el-switch__core {
-    background: #e3e3e3;
-    border: 1px solid #e3e3e3;
+    background: var(--border-strong);
+    border: 1px solid var(--border-strong);
   }
   </style>
   {% if SCRAPYD_SERVERS_AMOUNT > 1 and (pageview == 1 or pageview % CHECK_LATEST_VERSION_FREQ == 0) %}
@@ -190,7 +191,7 @@
   </el-col>
   <el-col class="line" :span="0.1">&nbsp;</el-col>
   <el-col :span="3">
-    <el-switch v-model="invert_filter" active-color="#67c23a" active-text="invert filter" inactive-text="" class="switch"></el-switch>
+    <el-switch v-model="invert_filter" active-color="var(--fill-green)" active-text="invert filter" inactive-text="" class="switch"></el-switch>
   </el-col>
 
   <span id="total"><el-badge :value={{ SCRAPYD_SERVERS_AMOUNT }} class="item">
@@ -251,12 +252,12 @@
     </el-table-column>
     <el-table-column prop="node_name" label="Hostname" sortable width="120" align="center" show-overflow-tooltip :formatter="formatter"></el-table-column>
 
-    <el-table-column prop="pending" label="Pending" sortable width="85" align="center" :sort-method="sortPending" v-if="showDaemonStatus">
+    <el-table-column prop="pending" label="Pending" sortable width="90" align="center" :sort-method="sortPending" v-if="showDaemonStatus">
         <template slot-scope="scope">
           <div v-bind:class="scope.row.pendingClass">{{scope.row.pending}}</div>
         </template>
     </el-table-column>
-    <el-table-column prop="running" label="Running" sortable width="85" align="center" :sort-method="sortRunning" v-if="showDaemonStatus">
+    <el-table-column prop="running" label="Running" sortable width="90" align="center" :sort-method="sortRunning" v-if="showDaemonStatus">
         <template slot-scope="scope">
           <div v-bind:class="scope.row.runningClass">{{scope.row.running}}</div>
         </template>
@@ -264,7 +265,7 @@
     <el-table-column prop="finished" label="Finished" sortable width="90" align="center" :sort-method="sortFinished"  v-if="showDaemonStatus">
     </el-table-column>
 
-    <el-table-column prop="listinfo" label="Status / List info" sortable min-width="135" align="left" show-overflow-tooltip :sort-method="sortListinfo">
+    <el-table-column prop="listinfo" label="Status / List info" sortable min-width="144" align="left" show-overflow-tooltip :sort-method="sortListinfo">
       <template slot-scope="scope">
         <a target="_blank" class="request" v-bind:style="{ display: scope.row.display_listinfo }" :href="scope.row.url_listinfo">REQUEST</a>
         <em v-bind:class="scope.row.emClass">{{scope.row.return_listinfo}}</em>
@@ -464,14 +465,14 @@ var Main = {
           })
         })
         if (Object.keys(rst).length == {{ SCRAPYD_SERVERS_AMOUNT }}) {
-          my$('#displayed .el-badge__content').style.backgroundColor = '#67c23a';
+          my$('#displayed .el-badge__content').style.backgroundColor = 'var(--fill-green)';
         } else {
-          my$('#displayed .el-badge__content').style.backgroundColor = '#feb324';
+          my$('#displayed .el-badge__content').style.backgroundColor = 'var(--fill-orange)';
         }
         return rst;
       }
       if (my$('#displayed .el-badge__content')) {
-        my$('#displayed .el-badge__content').style.backgroundColor = '#67c23a';
+        my$('#displayed .el-badge__content').style.backgroundColor = 'var(--fill-green)';
       }
       return this.tableData
     }
@@ -612,9 +613,9 @@ var Main = {
       }
 
       if (this.nodesSelected.length == {{ SCRAPYD_SERVERS_AMOUNT }}) {
-        my$('#selected .el-badge__content').style.backgroundColor = '#67c23a';
+        my$('#selected .el-badge__content').style.backgroundColor = 'var(--fill-green)';
       } else {
-        my$('#selected .el-badge__content').style.backgroundColor = '#fd6b6e';
+        my$('#selected .el-badge__content').style.backgroundColor = 'var(--fill-red)';
       }
 
       for (var idx in this.tableData) {

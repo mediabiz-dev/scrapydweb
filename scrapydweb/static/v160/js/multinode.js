@@ -14,11 +14,11 @@ function showCheckboxes(click_outside_close) {
         my$('.multiselect .icon.anchor').style.transform = 'rotate(-180deg)';
     }
     if (checked_amount == 0 && checkboxes.style.display == 'none') {
-        my$('.selectBox .value').style.border = "1px solid #f56c6c";
+        my$('.selectBox .value').style.border = "1px solid var(--text-red)";
     } else if (checkboxes.style.display == 'none') {
-        my$('.selectBox .value').style.border = "1px solid #67c23a";
+        my$('.selectBox .value').style.border = "1px solid var(--accent-border)";
     } else {
-        my$('.selectBox .value').style.border = "1px solid #409EFF";  // blue
+        my$('.selectBox .value').style.border = "1px solid var(--text-blue)";  // blue
     }
 
     // If click_outside_close and execute animate(), click the HELP section would trigger scrolling to bottom
@@ -35,17 +35,17 @@ function checkCheckboxes(SCRAPYD_SERVERS_AMOUNT) {
     //console.log('checked_amount for check: ' + checked_amount);
     console.log('input checked_amount: ' + my$('input[name="checked_amount"]').value);
 
-    //my$('.selectBox .value').style.border = "1px solid #dcdfe6"; // gray
+    //my$('.selectBox .value').style.border = "1px solid var(--border-strong)"; // gray
     if (checked_amount == 0) {
         my$('#selected_nodes_statement').innerText = "Select at least one node";
         my$('.multiselect .form-item-error').style.display = 'block';
         my$('#checkboxes').style.display = 'block';
-        my$('#checkboxes').style.border = "1px solid #f56c6c";  // red
+        my$('#checkboxes').style.border = "1px solid var(--text-red)";  // red
         my$('#checkboxes').style.borderTopWidth = '0';
         goContentBottom();
     } else {
         my$('.multiselect .form-item-error').style.display = 'none';
-        my$('#checkboxes').style.border = "1px solid #67c23a";  // green
+        my$('#checkboxes').style.border = "1px solid var(--accent-border)";  // green
         my$('#checkboxes').style.borderTopWidth = '0';
 
         if (checked_amount == 1) {

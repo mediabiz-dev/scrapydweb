@@ -5,7 +5,7 @@
 {% block head %}
   <!-- <meta http-equiv="refresh" content="60"> -->
   <style>
-    #tbody_pending {color: red;}
+    #tbody_pending {color: var(--text-red);}
     table>tbody td:nth-child(1) {word-break: break-all;}
     table>tbody td:nth-child(2) {word-break: break-all;}
     {% if SHOW_JOBS_JOB_COLUMN %}
@@ -65,7 +65,7 @@
 </div>
 
 <div class="table wrap">
-  <h3>Running ({{ running_jobs|length }}) <strong id="logparser_last_update" style="color: #67c23a;"></strong></h3>
+  <h3>Running ({{ running_jobs|length }}) <strong id="logparser_last_update" style="color: var(--text-green);"></strong></h3>
   <table>
     <thead>
       <tr>
@@ -130,7 +130,7 @@
 
 
 <div class="table wrap">
-  <h3>Finished ({{ finished_jobs|length }}) <strong style="color: green;">ORDER BY finish DESC</strong></h3>
+  <h3>Finished ({{ finished_jobs|length }}) <strong style="color: var(--accent);">ORDER BY finish DESC</strong></h3>
   <table>
     <thead>
       <tr>
@@ -226,7 +226,7 @@ window.onload = function() {
                   var element = my$('#' + key + kind);
                   if (count !== null) {
                     element.style.fontWeight = 'bold';
-                    element.style.color = count == 0 ? 'red' : '#67c23a';
+                    element.style.color = count == 0 ? 'var(--text-red)' : 'var(--text-green)';
                     element.innerHTML = count;
                   }
                   console.log(kind + " of jobid " + job.job + ": " + count);
@@ -244,7 +244,7 @@ window.onload = function() {
           setInterval(function() {
             var now_timestamp = Date.now() / 1000;
             var seconds = Math.ceil(Date.now() / 1000 - obj.last_update_timestamp);
-            my$('#logparser_last_update').innerHTML = "by LogParser: " + "<span style='color: red;'>" + seconds + "</span> secs ago";
+            my$('#logparser_last_update').innerHTML = "by LogParser: " + "<span style='color: var(--text-red);'>" + seconds + "</span> secs ago";
           }, 1000);
 
           // Update Jobs database
@@ -255,7 +255,7 @@ window.onload = function() {
           // '/api/stats/' would return "status": "error", "status_code": 404,
           console.log(obj.status);
           console.log(obj.logparser_version);
-          my$('#logparser_last_update').style.color = 'red';
+          my$('#logparser_last_update').style.color = 'var(--text-red)';
           my$('#logparser_last_update').innerText = obj.tip;
         }
       } else {

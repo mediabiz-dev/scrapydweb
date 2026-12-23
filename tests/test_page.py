@@ -1,6 +1,11 @@
 # coding: utf-8
+import io
+import os
+import re
+
 from flask import url_for
 
+from scrapydweb.__version__ import __version__
 from tests.utils import cst, req, switch_scrapyd
 
 
@@ -88,12 +93,22 @@ def test_switch_node_skip(app, client):
 # The values checked are kept in the query of the URL by column-key, the views ignoring them.
 def test_column_filters(app, client):
     ins = ['<span class="column-filter">{{label}}<el-popover', '{{option}}</el-checkbox>',
-           'columnFiltersMixin(FILTER_COLUMNS),', ':data="filteredTableData"']
+           'columnFiltersMixin(FILTER_COLUMNS),', ':data="filteredTableData"',
+           '@keydown.down.prevent="move(1)"', '@keydown.enter.native.prevent="toggleActive"']
     column = 'column-key="%s" :filters="[]" :render-header="renderFilterHeader"'
     req(app, client, view='tasks', kws=dict(node=1, spider='s', hour='09h'),
         ins=ins + [column % key for key in ['task', 'name', 'project', 'spider', 'node', 'hour']])
     req(app, client, view='jobs', kws=dict(node=1, style='database', spider='s', job='j'),
         ins=ins + [column % key for key in ['project', 'spider', 'job', 'start', 'finish']] + ['deleteRow(scope.row)'])
+
+
+# The dropdowns of the Run Spider page with the options narrowed down by typing
+def test_search_select(app, client):
+    text, __ = req(app, client, view='schedule', kws=dict(node=1), ins="Vue.component('search-select', {")
+    for name in ['node', 'projects', 'versions', 'spiders']:
+        assert '<search-select id="%s"' % name in text
+    assert text.count('</search-select>') == 4
+    assert text.index("Vue.component('search-select'") < text.index("$mount('#app')")
 
 
 # The count of the rows selected, the bulk actions and the dialog with their results
@@ -114,6 +129,38 @@ def test_quick_search(app, client):
     for view in ['servers', 'tasks', 'schedule', 'settings']:
         req(app, client, view=view, kws=dict(node=2), ins=ins)
     req(app, client, view='jobs', kws=dict(node=1, ui='mobile'), nos='quickSearch', mobileui=True)
+
+
+# The theme is set before the styles are loaded, so that a dark page never shows up in white first
+def test_theme(app, client):
+    for view, kws, mobileui in [('servers', dict(node=1), False), ('tasks', dict(node=1), False),
+                                ('jobs', dict(node=1, ui='mobile'), True)]:
+        text, __ = req(app, client, view=view, kws=kws, mobileui=mobileui,
+                       ins=['onclick="toggleTheme();"', '/js/theme.js', '/css/theme.css'])
+        assert text.index('/js/theme.js') < text.index('/css/theme.css') < text.index('/css/style')
+        if not mobileui:
+            assert text.index('/theme-chalk/index.css') < text.index('/css/element_ui_theme.css')
+        for url in re.findall(r'(?:href|src)="(/static/[^"]+(?:css|js))"', text):
+            assert client.get(url).status_code == 200, url
+
+
+# Every variable used is defined, and the dark theme only changes the values of the light one
+def test_theme_variables(app):
+    version_dir = os.path.join(app.static_folder, 'v' + __version__.replace('.', ''))
+    with io.open(os.path.join(version_dir, 'css', 'theme.css'), encoding='utf-8') as f:
+        light, dark, tints = re.split(r'^}$', f.read(), flags=re.M)[:3]
+    light, dark, tints = [set(re.findall(r'^ +(--[\w-]+):', block, re.M)) for block in (light, dark, tints)]
+    assert dark and dark < light
+
+    undefined = set()
+    for folder in [app.template_folder, 'views', os.path.join(version_dir, 'css'), os.path.join(version_dir, 'js')]:
+        for dirpath, __, filenames in os.walk(os.path.join(app.root_path, folder)):
+            for filename in filenames:
+                if filename.endswith(('.html', '.css', '.js', '.py')):
+                    with io.open(os.path.join(dirpath, filename), encoding='utf-8') as f:
+                        names = re.findall(r"""(?:var\(|color\(')(--[\w-]+)""", f.read())
+                    undefined.update((filename, name) for name in names if name not in light | tints)
+    assert not undefined
 
 
 # <span>Cluster Reports</span>

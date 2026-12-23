@@ -108,6 +108,26 @@ var timeAgo = function(seconds) {
 };
 
 
+// The colours of the charts in the current theme, see theme.css
+function chartColors() {
+    var style = getComputedStyle(document.documentElement);
+    var color = function(name) {return style.getPropertyValue(name).trim();};
+    var axis = {
+        axisLine: {lineStyle: {color: color('--text-muted')}},
+        axisLabel: {color: color('--text')},
+        splitLine: {lineStyle: {color: color('--border')}}
+    };
+    return {
+        color: [color('--chart-1'), color('--chart-2')],
+        title: {textStyle: {color: color('--text-strong')}},
+        xAxis: axis,
+        yAxis: axis,
+        toolbox: {iconStyle: {borderColor: color('--text-muted')}},
+        dataZoom: [{textStyle: {color: color('--text')}, borderColor: color('--border-strong')}, {}]
+    };
+}
+
+
 function draw(chart, datas, title, label_1, index_1, label_2, index_2) {
     // data = [["2000-06-05 01-01-01",116, 216],["2000-06-06 02-02-02",129, 229]];
     chart.setOption(option = {
@@ -158,6 +178,10 @@ function draw(chart, datas, title, label_1, index_1, label_2, index_2) {
             }),
         }
         ]
+    });
+    chart.setOption(chartColors());
+    document.addEventListener('themechange', function() {
+        chart.setOption(chartColors());
     });
 }
 
