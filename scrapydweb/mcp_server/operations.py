@@ -209,9 +209,14 @@ def deploy_project(app, folder=None, nodes=None, project=None, version=None):
     )
 
 
-def list_timer_tasks(app, project=None, spider=None, limit=DEFAULT_PAGE_SIZE, offset=0):
+def list_timer_tasks(app, project=None, spider=None, search=None, task_id=None, limit=DEFAULT_PAGE_SIZE, offset=0):
     check_page(limit, offset)
-    total, tasks = query_timer_tasks(project=project, spider=spider, limit=limit, offset=offset)
+    total, tasks = query_timer_tasks(project=project, spider=spider, search=search,
+                                     task_ids=None if task_id is None else [task_id], limit=limit, offset=offset)
+    if task_id is not None:
+        for task in tasks:
+            if task['last_run']:
+                task['last_run']['nodes'] = get_task_run(task['last_run']['task_result_id'])
     return OrderedDict(scheduler=SCHEDULER_STATE_DICT[scheduler.state], **page_info(total, limit, offset),
                        tasks=tasks)
 
@@ -234,7 +239,7 @@ def fire_timer_task(app, task_id, wait_seconds=0):
         result['warning'] = ("The scheduler for timer tasks is paused, "
                              "the task would not run until it's resumed in the Timer Tasks page.")
     if wait_seconds <= 0:
-        result['tip'] = "Call list_timer_tasks later to check out the result of this run."
+        result['tip'] = "Call list_timer_tasks with task_id=%s later to check out the result of this run." % task_id
         return result
 
     deadline = time.time() + min(wait_seconds, MAX_WAIT_SECONDS)
@@ -248,7 +253,8 @@ def fire_timer_task(app, task_id, wait_seconds=0):
                           fail_count=task_result.fail_count, nodes=get_task_run(task_result.id))
             return result
     result['tip'] = ("The run didn't finish within %s seconds, "
-                     "call list_timer_tasks later to check out its result." % min(wait_seconds, MAX_WAIT_SECONDS))
+                     "call list_timer_tasks with task_id=%s later to check out its result."
+                     % (min(wait_seconds, MAX_WAIT_SECONDS), task_id))
     return result
 
 
@@ -278,7 +284,8 @@ def str_or_none(value):
     return str(value) if value is not None else None
 
 
-def list_jobs(app, nodes=None, status='running', project=None, spider=None, limit=DEFAULT_PAGE_SIZE, offset=0):
+def list_jobs(app, nodes=None, status='running', project=None, spider=None, job=None,
+              limit=DEFAULT_PAGE_SIZE, offset=0):
     if status not in JOB_STATUSES + ['all']:
         raise ToolError("status should be one of: %s" % ', '.join(JOB_STATUSES + ['all']))
     check_page(limit, offset)
@@ -302,6 +309,8 @@ def list_jobs(app, nodes=None, status='running', project=None, spider=None, limi
             query = query.filter_by(project=project)
         if spider:
             query = query.filter_by(spider=spider)
+        if job:
+            query = query.filter(Job.job.startswith(job, autoescape=True))
         total = query.count()
         # Enough rows of each node to fill the page after merging the nodes
         records = query.order_by(Job.status.asc(), Job.start.desc(), Job.id.asc()).limit(offset + limit).all()
