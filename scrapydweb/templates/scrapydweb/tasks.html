@@ -248,7 +248,7 @@ async function followFiredTasks(bulk, entries) {
       let tasks = [];
       try {
         const query = new URLSearchParams([...batch.keys()].map(id => ['task_id', id]));
-        tasks = (await (await fetch('{{ url_tasks_query }}?' + query)).json()).tasks || [];
+        tasks = (await (await fetch(location.origin + '{{ url_tasks_query }}?' + query)).json()).tasks || [];
       } catch (err) {
         console.log(err);  // queried again in the next round
       }
@@ -417,7 +417,7 @@ var Main = {
       for (let row of this.tableData) {
           if (row.url_prev_run_result.indexOf("/stats/") == -1)
             continue;
-          fetch(row.url_prev_run_result.replace("/stats/", "/report/")).then(resp => {
+          fetch(location.origin + row.url_prev_run_result.replace("/stats/", "/report/")).then(resp => {
               if (resp.status == 200)
                 return resp.json()
               return Promise.reject()
