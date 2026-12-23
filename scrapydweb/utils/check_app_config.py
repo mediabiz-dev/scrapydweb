@@ -17,6 +17,7 @@ from ..vars import (ALLOWED_SCRAPYD_LOG_EXTENSIONS, ALERT_TRIGGER_KEYS,
                     SCHEDULE_ADDITIONAL, STRICT_NAME_PATTERN, UA_DICT,
                     jobs_table_map)
 from .clean_jobs import clean_jobs
+from .clean_task_results import clean_task_results
 from .send_email import send_email
 from .sub_process import init_logparser, init_poll
 
@@ -333,17 +334,16 @@ def check_app_config(config):
     logger.info('KEEP_TASK_RESULT_LIMIT: %s' % KEEP_TASK_RESULT_LIMIT)
     logger.info('KEEP_TASK_RESULT_WITHIN_DAYS: %s' % KEEP_TASK_RESULT_WITHIN_DAYS)
     if CHECK_TASK_RESULT_INTERVAL and (KEEP_TASK_RESULT_LIMIT or KEEP_TASK_RESULT_WITHIN_DAYS):
-        username = config.get('USERNAME', '')
-        password = config.get('PASSWORD', '')
-        kwargs = dict(
-            url=config['URL_SCRAPYDWEB'] + handle_metadata().get('url_delete_task_result',
-                                                                 '/1/tasks/xhr/delete/1/2/'),
-            auth=(username, password) if username and password else None,
-        )
+        # Called directly instead of with a request: a request timing out leaves its cleanup running,
+        # next to the one of the next interval
+        kwargs = dict(limit=KEEP_TASK_RESULT_LIMIT, days=KEEP_TASK_RESULT_WITHIN_DAYS)
         logger.info(scheduler.add_job(id='delete_task_result', replace_existing=True,
-                                      func=delete_task_result, args=None, kwargs=kwargs,
+                                      func=clean_task_results, args=None, kwargs=kwargs,
                                       trigger='interval', seconds=CHECK_TASK_RESULT_INTERVAL,
                                       misfire_grace_time=60, coalesce=True, max_instances=1, jobstore='memory'))
+    elif scheduler.get_job('delete_task_result', jobstore='memory') is not None:
+        scheduler.remove_job('delete_task_result', jobstore='memory')
+
     # Subprocess
     init_subprocess(config)
 
@@ -388,17 +388,6 @@ def check_mcp_config(config):
     else:
         logger.info("MCP server enabled on %s:%s with basic auth for MCP_USERNAME '%s'",
                     config['MCP_BIND'], config['MCP_PORT'], config['MCP_USERNAME'])
-
-
-def delete_task_result(url, auth):
-    url = re.sub(r'(\d+/)+$', '', url)
-    try:
-        r = session.post(url, auth=auth, timeout=60)
-        assert r.status_code == 200, "Request got status_code: %s" % r.status_code
-    except Exception as err:
-        print("Fail to delete task result: %s\n%s" % (url, err))
-    # else:
-    #     print('delete_task_result', url, r.status_code, r.json())
 
 
 def check_scrapyd_servers(config):

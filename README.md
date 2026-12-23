@@ -96,6 +96,10 @@ Cleanup keeps hidden jobs, jobs updated in the last day and jobs that Scrapyd st
 If ScrapydWeb can't verify a node's job list through `listjobs.json`, it skips that node until the next check.
 Deleting a database record is permanent. Logs and items stay on disk.
 
+ScrapydWeb checks for old timer task results every `CHECK_TASK_RESULT_INTERVAL` seconds (300 by default).
+It keeps those of the last `KEEP_TASK_RESULT_WITHIN_DAYS` days (31 by default), and at most `KEEP_TASK_RESULT_LIMIT` of them (1000 by default).
+The limit counts the results of all the timer tasks together. Set it to `0` to only go by age.
+
 ### :globe_with_meridians: Browser Support
 The latest version of Google Chrome, Firefox, and Safari.
 

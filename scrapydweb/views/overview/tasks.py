@@ -1,15 +1,16 @@
 # coding: utf-8
-from datetime import datetime, timedelta
+from datetime import datetime
 import json
 import logging
 import traceback
 
 from flask import Blueprint, flash, render_template, request, send_file, url_for
-from sqlalchemy import and_, case, func
+from sqlalchemy import case, func
 
 from ..operations.schedule import ScheduleRunView
 from ...common import chunks, handle_metadata
 from ...models import Task, TaskResult, TaskJobResult, db
+from ...utils.clean_task_results import delete_results_older_than, delete_results_over_limit
 from ...utils.scheduler import scheduler
 from ...utils.tasks import query_timer_tasks
 from ...vars import SCHEDULER_STATE_DICT, STATE_PAUSED, STATE_RUNNING, TIMER_TASKS_HISTORY_LOG
@@ -504,17 +505,9 @@ class TasksXhrView(BaseView):
                                                                task_ids=request.args.getlist('task_id', type=int))
 
     def delete_outdated_task_results(self):
-        # The condition equals to: pass_count != 0 or fail_count != 0
-        condition = ~and_(TaskResult.pass_count == 0, TaskResult.fail_count == 0)
-
         if self.KEEP_TASK_RESULT_LIMIT:
             count_before = TaskResult.query.count()
-            task_results = TaskResult.query.filter(condition).order_by(
-                TaskResult.execute_time.desc()).offset(self.KEEP_TASK_RESULT_LIMIT).all()
-            for task_result in task_results:
-                self.logger.debug("delete TaskResult: %s" % task_result)
-                db.session.delete(task_result)
-            db.session.commit()
+            delete_results_over_limit(self.KEEP_TASK_RESULT_LIMIT)
             count_after = TaskResult.query.count()
             self.logger.info("KEEP_TASK_RESULT_LIMIT: %s, total TaskResult: from %s to %s" % (
                 self.KEEP_TASK_RESULT_LIMIT, count_before, count_after))
@@ -523,15 +516,7 @@ class TasksXhrView(BaseView):
 
         if self.KEEP_TASK_RESULT_WITHIN_DAYS:
             count_before = TaskResult.query.count()
-            # timedelta(days=0, seconds=0, microseconds=0, milliseconds=0, minutes=0, hours=0, weeks=0)
-            n_days_ago = datetime.now() - timedelta(days=self.KEEP_TASK_RESULT_WITHIN_DAYS)
-
-            task_results = TaskResult.query.filter(TaskResult.execute_time <= n_days_ago, condition).all()
-            for task_result in task_results:
-                self.logger.debug("delete TaskResult: %s" % task_result)
-                db.session.delete(task_result)
-            db.session.commit()
-
+            delete_results_older_than(self.KEEP_TASK_RESULT_WITHIN_DAYS)
             count_after = TaskResult.query.count()
             self.logger.info("KEEP_TASK_RESULT_WITHIN_DAYS: %s, total TaskResult: from %s to %s" % (
                 self.KEEP_TASK_RESULT_WITHIN_DAYS, count_before, count_after))
