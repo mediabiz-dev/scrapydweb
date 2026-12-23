@@ -162,6 +162,7 @@ KEEP_JOBS_WITHIN_DAYS = 0
 CHECK_TASK_RESULT_INTERVAL = 300
 
 # The default is 1000, which means only the latest 1000 timer task results would not be deleted from the database.
+# It counts the results of all the timer tasks together, so raise it or set it to 0 when they run often.
 # See also CHECK_TASK_RESULT_INTERVAL. Set it to 0 to disable this behavior.
 KEEP_TASK_RESULT_LIMIT = 1000
 
