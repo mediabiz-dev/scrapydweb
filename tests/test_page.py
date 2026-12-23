@@ -118,7 +118,7 @@ def test_bulk_actions(app, client):
     button = '''@click="bulkAction('%s')"'''
     req(app, client, view='tasks', kws=dict(node=1),
         ins=ins + [button % key for key in ['resume', 'pause', 'recreate', 'remove', 'fire', 'delete']] + [
-            "fetch('/1/tasks/xhr/query/?' + query)"])
+            "fetch(location.origin + '/1/tasks/xhr/query/?' + query)"])
     req(app, client, view='jobs', kws=dict(node=1, style='database'),
         ins=ins + ['row-key="id"'] + [button % key for key in ['stop', 'delete']])
 
@@ -129,6 +129,19 @@ def test_quick_search(app, client):
     for view in ['servers', 'tasks', 'schedule', 'settings']:
         req(app, client, view=view, kws=dict(node=2), ins=ins)
     req(app, client, view='jobs', kws=dict(node=1, ui='mobile'), nos='quickSearch', mobileui=True)
+
+
+# Browsers refuse to fetch a relative URL if the page was opened with the login in its address (http://user:pass@host/),
+# unlike XMLHttpRequest. location.origin never includes the login.
+def test_fetch_absolute_url_only(app):
+    urls = []
+    for dirpath, __, filenames in os.walk(os.path.join(app.root_path, app.template_folder)):
+        for filename in filenames:
+            with io.open(os.path.join(dirpath, filename), encoding='utf-8') as f:
+                urls.extend((filename, url) for line in f if not line.strip().startswith('//')
+                            for url in re.findall(r'\bfetch\((.*)', line))
+    assert urls
+    assert [url for url in urls if not url[1].startswith('location.origin + ')] == []
 
 
 # The theme is set before the styles are loaded, so that a dark page never shows up in white first

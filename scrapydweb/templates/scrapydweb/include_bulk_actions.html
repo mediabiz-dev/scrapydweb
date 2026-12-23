@@ -202,7 +202,7 @@ function bulkActionsMixin({itemName, rowName, actions}) {
 
       async sendBulkRequest(action, entry) {
         try {
-          const response = await fetch(action.url(entry.row), {method: 'POST'});
+          const response = await fetch(location.origin + action.url(entry.row), {method: 'POST'});
           if (!response.ok) {
             throw new Error(`Got code ${response.status}, check out the log of ScrapydWeb`);
           }

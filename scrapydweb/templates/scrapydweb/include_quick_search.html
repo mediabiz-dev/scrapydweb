@@ -188,7 +188,8 @@ const quickSearch = (function () {
       async load() {
         this.state = 'loading';
         try {
-          const response = await fetch(URLS.search);
+          // Not a relative URL: fetch refuses it if the page was opened with the login in its address
+          const response = await fetch(location.origin + URLS.search);
           this.groups = Object.freeze(buildGroups(await response.json()));
           this.state = 'ready';
         } catch (err) {
