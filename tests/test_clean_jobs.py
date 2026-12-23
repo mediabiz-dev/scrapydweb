@@ -1,8 +1,10 @@
 # coding: utf-8
 from datetime import datetime, timedelta
+from unittest.mock import Mock
 
 import pytest
 
+from scrapydweb.common import session
 from scrapydweb.models import db
 from scrapydweb.utils import clean_jobs as clean_jobs_module
 from scrapydweb.utils.check_app_config import check_app_config
@@ -16,10 +18,22 @@ PROJECT = 'clean_project'
 PENDING, RUNNING, FINISHED = '0', '1', '2'
 
 
+@pytest.fixture(autouse=True)
+def listing(monkeypatch):
+    # Keep both the app's initial connectivity check and Jobs page requests off real nodes.
+    response = Mock(status_code=200, text='<h1>Jobs</h1>')
+    response.json.return_value = dict(status='ok', pending=[], running=[], finished=[])
+    monkeypatch.setattr(session, 'get', Mock(return_value=response))
+    return response
+
+
 @pytest.fixture
-def Job(app, client):
-    req(app, client, view='jobs', kws=dict(node=1, style='database'))  # Creates the table
+def Job(app, client, monkeypatch):
+    if 1 not in jobs_table_map:
+        req(app, client, view='jobs', kws=dict(node=1, style='database'))  # Creates the table
     Job = jobs_table_map[1]
+    session.get.reset_mock()
+    monkeypatch.setattr(clean_jobs_module, 'jobs_table_map', {1: Job})
     yield Job
     with app.app_context():
         Job.query.filter_by(project=PROJECT).delete()
@@ -52,10 +66,127 @@ def test_clean_jobs(app, Job):
         ('hidden_in_the_jobs_page', FINISHED, 90, 90, '1'),
         ('running', RUNNING, None, 90, '0'),
         ('pending', PENDING, None, 90, '0'),
+        ('missing_finish', FINISHED, None, 90, '0'),
+        ('missing_start', FINISHED, 90, 90, '0'),
+        ('reversed_times', FINISHED, 101, 90, '0'),
+        ('running_with_old_finish', RUNNING, 90, 90, '0'),
+        ('pending_with_old_finish', PENDING, 90, 90, '0'),
     ])
+    with app.app_context():
+        Job.query.filter_by(project=PROJECT, job='missing_start').update(dict(start=None))
+        db.session.commit()
     clean_jobs(days=30)
-    assert remaining_jobs(app, Job) == ['hidden_in_the_jobs_page', 'pending', 'recent', 'running',
-                                        'still_listed_by_scrapyd']
+    assert remaining_jobs(app, Job) == ['hidden_in_the_jobs_page', 'missing_finish', 'missing_start', 'pending',
+                                        'pending_with_old_finish', 'recent', 'reversed_times', 'running',
+                                        'running_with_old_finish', 'still_listed_by_scrapyd']
+
+
+@pytest.mark.parametrize('days', [0, -1, True, 0.5, '30', None])
+def test_invalid_or_disabled_cleanup(app, Job, days):
+    add_jobs(app, Job, [('old', FINISHED, 90, 90, '0')])
+    with app.app_context():
+        assert clean_jobs_module.delete_old_jobs(Job, days) == 0
+    clean_jobs(days)
+    assert remaining_jobs(app, Job) == ['old']
+    session.get.assert_not_called()
+
+
+def test_clean_jobs_checks_scrapyd_after_missed_snapshots(app, Job, listing, monkeypatch):
+    # The first block is entirely protected. Cleanup must still reach the next block.
+    monkeypatch.setattr(clean_jobs_module, 'READ_BLOCK_SIZE', 3)
+    states = ['pending', 'running', 'finished']
+    for state in states:
+        listing.json.return_value[state].append(dict(project=PROJECT, spider='s', id=state))
+    listing.json.return_value['finished'].append(dict(project='other', spider='s', id='gone'))
+    add_jobs(app, Job, [(name, FINISHED, 90, 90, '0') for name in states + ['gone']])
+    clean_jobs(days=30)
+    assert remaining_jobs(app, Job) == sorted(states)
+    assert session.get.call_count == 1
+
+
+@pytest.mark.parametrize('error', ['offline', 'http', 'json', 'status', 'missing', 'malformed', 'invalid_id'])
+def test_unverified_node_is_skipped(app, Job, listing, error):
+    add_jobs(app, Job, [('old', FINISHED, 90, 90, '0')])
+    if error == 'offline':
+        session.get.side_effect = TimeoutError()
+    elif error == 'http':
+        listing.status_code = 503
+    elif error == 'json':
+        listing.json.side_effect = ValueError()
+    elif error == 'status':
+        listing.json.return_value['status'] = 'error'
+    elif error == 'missing':
+        del listing.json.return_value['finished']
+    elif error == 'malformed':
+        listing.json.return_value['running'] = {}
+    else:
+        listing.json.return_value['pending'] = [dict(project=PROJECT, spider='s', id=None)]
+    clean_jobs(days=30)
+    assert remaining_jobs(app, Job) == ['old']
+
+
+def test_strict_cutoffs(app, Job, monkeypatch):
+    now = datetime(2026, 12, 1, 12)
+    monkeypatch.setattr(clean_jobs_module, 'datetime', Mock(now=lambda: now))
+    with app.app_context():
+        for name, age, last_update in [('at_finish_limit', 30, 2), ('at_update_limit', 31, 1), ('older', 31, 2)]:
+            db.session.add(Job(project=PROJECT, spider='s', job=name, status=FINISHED,
+                               start=now - timedelta(days=60), finish=now - timedelta(days=age),
+                               update_time=now - timedelta(days=last_update)))
+        db.session.commit()
+    clean_jobs(days=30)
+    assert remaining_jobs(app, Job) == ['at_finish_limit', 'at_update_limit']
+
+
+def test_rechecks_eligibility_when_deleting(app, Job, monkeypatch):
+    add_jobs(app, Job, [(name, FINISHED, 90, 90, '0') for name in ['hidden', 'refreshed', 'running', 'old']])
+
+    def change_after_selection(ids):
+        Job.query.filter_by(project=PROJECT, job='hidden').update(dict(deleted='1'))
+        Job.query.filter_by(project=PROJECT, job='refreshed').update(dict(update_time=datetime.now()))
+        Job.query.filter_by(project=PROJECT, job='running').update(dict(status=RUNNING))
+        db.session.commit()
+        yield ids
+
+    monkeypatch.setattr(clean_jobs_module, 'chunks', change_after_selection)
+    clean_jobs(days=30)
+    assert remaining_jobs(app, Job) == ['hidden', 'refreshed', 'running']
+
+
+@pytest.mark.parametrize('offline', [False, True])
+def test_pending_cleanup_requires_confirmed_absence(app, client, Job, listing, monkeypatch, offline):
+    from scrapydweb.views.dashboard.jobs import JobsView
+
+    add_jobs(app, Job, [
+        ('gone', PENDING, None, 2, '0'),
+        ('listed', PENDING, None, 2, '0'),
+        ('refreshed', PENDING, None, 2, '0'),
+        ('started', PENDING, None, 2, '0'),
+        ('hidden', PENDING, None, 2, '1'),
+        ('has_finish', PENDING, 2, 2, '0'),
+        ('missing_start', FINISHED, 2, 2, '0'),
+    ])
+    with app.app_context():
+        Job.query.filter_by(project=PROJECT, job='missing_start').update(dict(start=None))
+        db.session.commit()
+    # The Jobs page alone can be incomplete, even with a successful HTTP response.
+    monkeypatch.setattr(JobsView, 'make_request', lambda *args, **kwargs: (200, '<h1>Jobs</h1>'))
+    listing.json.return_value['running'].append(dict(project=PROJECT, spider='s', id='listed'))
+
+    def during_check(*args, **kwargs):
+        if offline:
+            raise TimeoutError()
+        Job.query.filter_by(project=PROJECT, job='refreshed').update(dict(update_time=datetime.now()))
+        Job.query.filter_by(project=PROJECT, job='started').update(dict(status=RUNNING, start=datetime.now()))
+        db.session.commit()
+        return listing
+
+    session.get.side_effect = during_check
+    req(app, client, view='jobs', kws=dict(node=1, style='database'), ins='columnFiltersMixin')
+    expected = ['has_finish', 'hidden', 'listed', 'missing_start', 'refreshed', 'started']
+    if offline:
+        expected.append('gone')
+    assert remaining_jobs(app, Job) == sorted(expected)
 
 
 # More jobs than the ones read and deleted at once
@@ -67,11 +198,24 @@ def test_clean_jobs_in_blocks(app, Job, monkeypatch):
     assert remaining_jobs(app, Job) == ['new']
 
 
-def test_clean_jobs_goes_on_after_a_failure(app, Job, monkeypatch):
-    add_jobs(app, Job, [('old', FINISHED, 40, 40, '0')])
-    monkeypatch.setitem(jobs_table_map, 0, None)  # Fails first
-    clean_jobs(days=30)
-    assert remaining_jobs(app, Job) == []
+def test_clean_jobs_goes_on_after_a_failure(app, client, Job, listing, monkeypatch):
+    req(app, client, view='jobs', kws=dict(node=2, style='database'))
+    OtherJob = jobs_table_map[2]
+    monkeypatch.setitem(clean_jobs_module.jobs_table_map, 2, OtherJob)
+    for table in (Job, OtherJob):
+        add_jobs(app, table, [('old', FINISHED, 40, 40, '0')])
+    try:
+        session.get.reset_mock()
+        session.get.side_effect = [TimeoutError(), listing]
+        clean_jobs(days=30)
+        assert remaining_jobs(app, Job) == ['old']
+        assert remaining_jobs(app, OtherJob) == []
+        assert [call.args[0] for call in session.get.call_args_list] == [
+            server.url() + '/listjobs.json' for server in app.config['SCRAPYD_SERVER_OBJECTS']]
+    finally:
+        with app.app_context():
+            OtherJob.query.filter_by(project=PROJECT).delete()
+            db.session.commit()
 
 
 def test_keep_jobs_within_days(app, client):
@@ -96,5 +240,9 @@ def test_keep_jobs_within_days(app, client):
     try:
         job = scheduler.get_job('clean_jobs', jobstore='memory')
         assert (job.func, job.kwargs, job.trigger.interval) == (clean_jobs, dict(days=30), timedelta(hours=1))
+        app.config['KEEP_JOBS_WITHIN_DAYS'] = 0
+        check()
+        assert scheduler.get_job('clean_jobs', jobstore='memory') is None
     finally:
-        scheduler.remove_job('clean_jobs', jobstore='memory')
+        if scheduler.get_job('clean_jobs', jobstore='memory'):
+            scheduler.remove_job('clean_jobs', jobstore='memory')

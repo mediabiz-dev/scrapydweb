@@ -9,6 +9,7 @@ from six.moves.urllib.parse import urljoin
 
 from ...common import chunks, handle_metadata
 from ...models import create_jobs_table, db
+from ...utils.clean_jobs import listed_job_keys
 from ...vars import STRICT_NAME_PATTERN, jobs_table_map
 from ..baseview import BaseView
 
@@ -324,13 +325,28 @@ class JobsView(BaseView):
         db.session.commit()
 
     def db_clean_pending_jobs(self):
-        current_pending_jobs = [(job['project'], job['spider'], job['job'])
-                                for job in self.jobs_backup if not job['start']]
-        for record in self.Job.query.filter_by(start=None).all():
-            if (record.project, record.spider, record.job) not in current_pending_jobs:
-                db.session.delete(record)
-                db.session.commit()
-                self.logger.info("Deleted pending jobs %s", record)
+        current = {(job['project'], job['spider'], job['job']) for job in self.jobs_backup}
+        Job = self.Job
+        pending = dict(status=STATUS_PENDING, deleted=NOT_DELETED, start=None, finish=None)
+        rows = db.session.query(Job.id, Job.project, Job.spider, Job.job, Job.update_time).filter_by(**pending)
+        missing = [row for row in rows if (row.project, row.spider, row.job) not in current]
+        if not missing:
+            return
+        # A partial Jobs page is not enough evidence that a job left the queue.
+        try:
+            listed = listed_job_keys(Job)
+        except Exception as err:
+            self.logger.warning("Skipping pending job cleanup for node #%s: %s", self.node, err)
+            return
+        for row in missing:
+            if (row.project, row.spider, row.job) in listed:
+                continue
+            # A concurrent snapshot may have refreshed or started the job since the query.
+            unchanged = Job.query.filter_by(id=row.id, project=row.project, spider=row.spider, job=row.job,
+                                            update_time=row.update_time, **pending)
+            if unchanged.delete(synchronize_session=False):
+                self.logger.info("Deleted pending job %s", row)
+        db.session.commit()
 
     def query_jobs(self):
         current_running_job_pids = [int(job['pid']) for job in self.jobs_backup if job['pid']]

@@ -90,9 +90,11 @@ When a burst of requests takes all the threads, the rest wait in a queue instead
 Set `WSGI_SERVER = 'werkzeug'` in the config file to serve with the Flask development server instead, which is also used whenever `DEBUG` is True.
 It runs in a single process, since the timer tasks, the MCP server and the metrics all live in it.
 
-The jobs of all the nodes are saved in the database and kept forever by default.
-Set `KEEP_JOBS_WITHIN_DAYS = 90` in the config file to delete the ones that finished more than 90 days ago, checking every hour.
-Their logs and items are not touched, but the deleted records can't be recovered.
+ScrapydWeb keeps finished jobs indefinitely by default (`KEEP_JOBS_WITHIN_DAYS = 0`).
+Set `KEEP_JOBS_WITHIN_DAYS = 90` to check hourly for jobs that finished more than 90 days ago.
+Cleanup keeps hidden jobs, jobs updated in the last day and jobs that Scrapyd still lists.
+If ScrapydWeb can't verify a node's job list through `listjobs.json`, it skips that node until the next check.
+Deleting a database record is permanent. Logs and items stay on disk.
 
 ### :globe_with_meridians: Browser Support
 The latest version of Google Chrome, Firefox, and Safari.

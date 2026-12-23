@@ -319,6 +319,8 @@ def check_app_config(config):
                                       func=clean_jobs, args=None, kwargs=dict(days=KEEP_JOBS_WITHIN_DAYS),
                                       trigger='interval', seconds=CLEAN_JOBS_INTERVAL,
                                       misfire_grace_time=60, coalesce=True, max_instances=1, jobstore='memory'))
+    elif scheduler.get_job('clean_jobs', jobstore='memory') is not None:
+        scheduler.remove_job('clean_jobs', jobstore='memory')
 
     check_assert('CHECK_TASK_RESULT_INTERVAL', 300, int)
     check_assert('KEEP_TASK_RESULT_LIMIT', 1000, int)

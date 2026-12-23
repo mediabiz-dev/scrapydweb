@@ -145,10 +145,11 @@ BACKUP_STATS_JSON_FILE = True
 # Set it to 0 to disable this behavior.
 JOBS_SNAPSHOT_INTERVAL = 300
 
-# The default is 0, which means the jobs saved in the database by the snapshots above are never deleted.
+# The default is 0, which keeps finished jobs in the database indefinitely.
 # Set it to N to delete the jobs that finished more than N days ago, checking every hour in the background.
 # They would no longer be listed in the Jobs page, but their logs and items are not touched.
-# Jobs that are still listed by Scrapyd are kept.
+# Hidden jobs, jobs updated in the last day and jobs still listed by Scrapyd are kept.
+# Cleanup skips nodes whose job list cannot be verified through listjobs.json.
 # Note that this behavior would be paused if the scheduler for timer tasks is disabled.
 KEEP_JOBS_WITHIN_DAYS = 0
 
