@@ -31,6 +31,7 @@ function showCheckboxes(click_outside_close) {
 function checkCheckboxes(SCRAPYD_SERVERS_AMOUNT) {
     checked_amount = my$$('#nodes_checkboxes input[type="checkbox"]:checked').length;
     my$('input[name="checked_amount"]').value = checked_amount;
+    my$('#checkAll').checked = checked_amount == SCRAPYD_SERVERS_AMOUNT;
     //console.log('length: ' + my$$('#nodes_checkboxes input[type="checkbox"]:checked').length);
     //console.log('checked_amount for check: ' + checked_amount);
     console.log('input checked_amount: ' + my$('input[name="checked_amount"]').value);

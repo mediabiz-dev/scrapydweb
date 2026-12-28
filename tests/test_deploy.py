@@ -13,6 +13,13 @@ def test_deploy_from_post(app, client):
             and re.search(r'id="checkbox_2".*?checked.*?/>', text, re.S))
 
 
+# All the nodes are checked by default, only the ones selected if coming from the Servers page
+def test_deploy_default_nodes(app, client):
+    for data, nodes in [(None, ['1', '2']), ({'2': 'on'}, ['2'])]:
+        text, __ = req(app, client, view='deploy', kws=dict(node=1), data=data)
+        assert re.findall(r'<input type="checkbox" id="checkbox_\d+" name="(\d+)"\s+checked />', text) == nodes
+
+
 def test_auto_packaging_select_option(app, client):
     ins = [
         '(14 projects)',
