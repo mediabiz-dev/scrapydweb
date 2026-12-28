@@ -99,7 +99,17 @@ def test_column_filters(app, client):
     req(app, client, view='tasks', kws=dict(node=1, spider='s', hour='09h'),
         ins=ins + [column % key for key in ['task', 'name', 'project', 'spider', 'node', 'hour']])
     req(app, client, view='jobs', kws=dict(node=1, style='database', spider='s', job='j'),
-        ins=ins + [column % key for key in ['project', 'spider', 'job', 'start', 'finish']] + ['deleteRow(scope.row)'])
+        ins=ins + [column % key for key in ['spider', 'job', 'start', 'finish']] + ['deleteRow(scope.row)'],
+        nos=column % 'project')
+
+
+# Start, Finish, Runtime, in this order in all the views of the jobs
+def test_jobs_columns(app, client):
+    for kws in [dict(style='database'), dict(style='classic'), dict(ui='mobile')]:
+        text, __ = req(app, client, view='jobs', kws=dict(node=1, **kws), mobileui='ui' in kws)
+        columns = re.findall(r'<(?:el-table-column prop="\w+" label="|th>)(Project|Start|Finish|Runtime)\b', text)
+        assert ' '.join(columns).endswith('Start Finish Runtime'), columns
+        assert ('Project' in columns) == ('style' not in kws or kws['style'] == 'classic'), columns
 
 
 # The dropdowns of the Run Spider page with the options narrowed down by typing
