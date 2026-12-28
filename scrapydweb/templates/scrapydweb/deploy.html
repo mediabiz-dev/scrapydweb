@@ -213,6 +213,8 @@
 
   <form method="post" action="{{ url_deploy_upload }}" enctype="multipart/form-data">
   {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
+  {# All the nodes by default, 'Sync from Servers page' checks the nodes selected there #}
+  {% set selected_nodes = selected_nodes or range(1, SCRAPYD_SERVERS_AMOUNT + 1) %}
 {% include 'scrapydweb/include_multinodes_checkboxes.html' %}
   {% endif %}
   </form>
@@ -604,22 +606,6 @@ function switchButtons(active_tab) {
 // Put off
 {% if SCRAPYD_SERVERS_AMOUNT > 1 %}
 window.onload = function() {
-  {% if selected_nodes == [] %}
-  if (window.localStorage && JSON.parse(localStorage.getItem('nodesSelected') || "[]").length != 0) {
-    var nodesSelected = JSON.parse(localStorage.getItem('nodesSelected') || "[]");
-    var nodesSelected_new = [];
-    for (var idx in nodesSelected) {
-      try {
-        var n = nodesSelected[idx];
-        my$('#checkbox_'+n).checked = true;
-        nodesSelected_new.push(n);
-      } catch(err) {console.log(err);}
-    }
-  } else {
-    my$('#checkbox_'+{{ node }}).checked = true;
-  }
-  {% endif %}
-
   $('#checkAll').click(function () {
     $('#checkboxes input:checkbox').not(this).prop('checked', this.checked);
     my$('#checkCurrent').checked = false;

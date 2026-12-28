@@ -64,8 +64,8 @@
 
     <th>PID</th>
     <th>Start</th>
-    <th>Runtime</th>
     <th>Finish</th>
+    <th>Runtime</th>
     <th>Pages</th>
     <th>Items</th>
     <th>Stats</th>
@@ -118,8 +118,8 @@
 
     <td>{{ job['pid'] }}</td>
     <td>{{ job['start'] }}</td>
-    <td>{{ job['runtime'] }}</td>
     <td>{{ job['finish'] }}</td>
+    <td>{{ job['runtime'] }}</td>
     <td class="running{{ loop.index }}pages">N/A</td>
     <td class="running{{ loop.index }}items">N/A</td>
     <td><a class="state normal" target="_blank" href="{{ job['url_stats'] }}">Stats</a></td>
@@ -148,8 +148,8 @@
 
     <td>{{ job['pid'] }}</td>
     <td>{{ job['start'] }}</td>
-    <td>{{ job['runtime'] }}</td>
     <td>{{ job['finish'] }}</td>
+    <td>{{ job['runtime'] }}</td>
     <td class="finished{{ loop.index }}pages">N/A</td>
     <td class="finished{{ loop.index }}items">N/A</td>
     <td><a class="state normal" target="_blank" href="{{ job['url_stats'] }}">Stats</a></td>
