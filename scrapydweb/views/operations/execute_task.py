@@ -37,6 +37,7 @@ class TaskExecutor(object):
 
         self.sleep_seconds_before_retry = 3
         self.nodes_to_retry = []
+        self.unanswered_nodes = []  # The nodes to retry that may have accepted the job
         self.logger = logging.getLogger(self.__class__.__name__)
 
     def main(self):
@@ -72,6 +73,25 @@ class TaskExecutor(object):
             self.task_result_id = task_result.id
             self.logger.debug("Get new task_result_id %s for task #%s", self.task_result_id, self.task_id)
 
+    def submit_job(self, node, url_schedule_task):
+        def request_view(**kwargs):
+            return get_response_from_view(url_schedule_task, auth=self.auth, data=dict(self.data, **kwargs),
+                                          as_json=True)
+
+        # Scrapyd runs a job again when it's submitted twice, even with the same jobid. So don't submit it to a node
+        # that has it, nor to one that can't tell: a missing run shows up as a failure, unlike the same spider
+        # running twice at the same time.
+        if node in self.unanswered_nodes:
+            js = request_view(find='True')
+            if js.get('listed') is not False:
+                return js
+        js = request_view()
+        if js.get('unanswered') and node in self.nodes_to_retry:  # No more retries
+            found = request_view(find='True')
+            if found.get('listed') is not False:
+                return found
+        return js
+
     def schedule_task(self, node):
         # TODO: Application was not able to create a URL adapter for request independent URL generation.
         # You might be able to fix this by setting the SERVER_NAME config variable.
@@ -85,13 +105,15 @@ class TaskExecutor(object):
             # assert '/1/' not in url_schedule_task, u"'故意出错'\r\n\"出错\"'故意出错'\r\n\"出错\""
             # assert False
             # time.sleep(10)
-            js = get_response_from_view(url_schedule_task, auth=self.auth, data=self.data, as_json=True)
+            js = self.submit_job(node, url_schedule_task)
             assert js['status_code'] == 200 and js['status'] == 'ok', "Request got %s" % js
         except Exception as err:
             if node not in self.nodes_to_retry:
                 apscheduler_logger.warning("Fail to execute task #%s (%s) on node %s, would retry later: %s",
                                            self.task_id, self.task_name, node, err)
                 self.nodes_to_retry.append(node)
+                if js.get('unanswered'):
+                    self.unanswered_nodes.append(node)
                 return {}
             else:
                 apscheduler_logger.error("Fail to execute task #%s (%s) on node %s, no more retries: %s",
