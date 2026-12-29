@@ -6,6 +6,7 @@ import traceback
 
 from flask import flash, get_flashed_messages, render_template, request, url_for
 from six.moves.urllib.parse import urljoin
+from sqlalchemy.exc import IntegrityError
 
 from ...common import chunks, handle_metadata
 from ...models import create_jobs_table, db
@@ -27,6 +28,7 @@ STATUS_RUNNING = '1'
 STATUS_FINISHED = '2'
 NOT_DELETED = '0'
 DELETED = '1'
+INSERT_ATTEMPTS = 3
 HREF_PATTERN = re.compile(r"""href=['"](.+?)['"]""")  # Temp support for Scrapyd v1.3.0 (not released)
 # See also scrapydweb/utils/poll.py
 JOB_PATTERN = re.compile(r"""
@@ -268,6 +270,20 @@ class JobsView(BaseView):
         self.jobs = list(seen_jobs.values())
 
     def db_insert_jobs(self):
+        # Another request for this node may insert the same new jobs after their lookup in save_jobs(),
+        # even while its commit waits for the rows updated by that request. A new lookup finds them.
+        for attempt in range(1, INSERT_ATTEMPTS + 1):
+            try:
+                self.save_jobs()
+                return
+            except IntegrityError as err:
+                db.session.rollback()
+                if attempt == INSERT_ATTEMPTS:
+                    raise
+                self.logger.info("Retry to save the jobs of node #%s, inserted by another request: %s",
+                                 self.node, err.orig)
+
+    def save_jobs(self):
         records = []
         existing_records = {}
         for chunk in chunks(set(job['job'] for job in self.jobs)):
