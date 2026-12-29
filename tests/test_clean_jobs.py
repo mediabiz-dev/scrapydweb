@@ -228,7 +228,8 @@ def test_unlisted_running_jobs_are_finished(app, client, Job, listing, monkeypat
     assert session.get.call_count == 1
     with app.app_context():
         jobs = {job.job: (job.status, job.finish) for job in Job.query.filter_by(project=PROJECT)}
-        assert {job.update_time for job in Job.query.filter_by(project=PROJECT, job='gone')} == {seen}
+        update_time = Job.query.filter_by(project=PROJECT, job='gone').one().update_time
+        assert update_time.replace(microsecond=0) == seen.replace(microsecond=0)  # MySQL doesn't store them
     assert jobs == {
         'gone': (RUNNING, None) if error else (FINISHED, datetime(2026, 1, 1, 1, 2, 3)),
         'listed': (RUNNING, None),
