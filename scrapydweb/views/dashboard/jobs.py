@@ -6,6 +6,7 @@ import traceback
 
 from flask import flash, get_flashed_messages, render_template, request, url_for
 from six.moves.urllib.parse import urljoin
+from sqlalchemy.exc import IntegrityError
 
 from ...common import chunks, handle_metadata
 from ...models import create_jobs_table, db
@@ -27,6 +28,7 @@ STATUS_RUNNING = '1'
 STATUS_FINISHED = '2'
 NOT_DELETED = '0'
 DELETED = '1'
+INSERT_ATTEMPTS = 3
 HREF_PATTERN = re.compile(r"""href=['"](.+?)['"]""")  # Temp support for Scrapyd v1.3.0 (not released)
 # See also scrapydweb/utils/poll.py
 JOB_PATTERN = re.compile(r"""
@@ -212,7 +214,7 @@ class JobsView(BaseView):
             self.handle_unique_constraint()
             self.create_table()
             self.db_insert_jobs()
-            self.db_clean_pending_jobs()
+            self.db_clean_unlisted_jobs()
             self.query_jobs()
         except Exception as err:
             self.logger.error("Fail to persist jobs in database: %s", traceback.format_exc())
@@ -223,13 +225,8 @@ class JobsView(BaseView):
             if "is already defined for this MetaData instance" in str(err):
                 flash("Please restart ScrapydWeb to work around this occasional bug!", self.WARN)
             if self.style == 'database' and not self.POST:
-                self.style = 'classic'
+                self.style = 'classic'  # for this request only, the style is shared by all the users
                 self.template = 'scrapydweb/jobs_classic.html'
-                self.metadata['style'] = self.style
-                handle_metadata('jobs_style', self.style)
-                msg = "Change style to %s" % self.style
-                self.logger.info(msg)
-                # flash(msg, self.WARN)
 
     # Note that there may be jobs with the same combination of (project, spider, job) in the fetched Jobs
     def handle_unique_constraint(self):
@@ -268,6 +265,20 @@ class JobsView(BaseView):
         self.jobs = list(seen_jobs.values())
 
     def db_insert_jobs(self):
+        # Another request for this node may insert the same new jobs after their lookup in save_jobs(),
+        # even while its commit waits for the rows updated by that request. A new lookup finds them.
+        for attempt in range(1, INSERT_ATTEMPTS + 1):
+            try:
+                self.save_jobs()
+                return
+            except IntegrityError as err:
+                db.session.rollback()
+                if attempt == INSERT_ATTEMPTS:
+                    raise
+                self.logger.info("Retry to save the jobs of node #%s, inserted by another request: %s",
+                                 self.node, err.orig)
+
+    def save_jobs(self):
         records = []
         existing_records = {}
         for chunk in chunks(set(job['job'] for job in self.jobs)):
@@ -278,7 +289,8 @@ class JobsView(BaseView):
             if record:
                 self.logger.debug("Found job in database: %s", record)
                 if record.deleted == DELETED:
-                    if record.status == STATUS_FINISHED and str(record.start) == job['start']:
+                    # Unless it's running again, after db_clean_unlisted_jobs() marked it as finished
+                    if record.status == STATUS_FINISHED and job['finish'] and str(record.start) == job['start']:
                         self.logger.info("Ignore deleted job: %s", record)
                         continue
                     else:
@@ -324,28 +336,40 @@ class JobsView(BaseView):
         db.session.add_all(records)
         db.session.commit()
 
-    def db_clean_pending_jobs(self):
+    def db_clean_unlisted_jobs(self):
+        """Delete the pending jobs that Scrapyd no longer lists, and mark the running ones as finished
+        when they were last seen running. They were cancelled, or lost by a restart of Scrapyd."""
         current = {(job['project'], job['spider'], job['job']) for job in self.jobs_backup}
         Job = self.Job
         pending = dict(status=STATUS_PENDING, deleted=NOT_DELETED, start=None, finish=None)
-        rows = db.session.query(Job.id, Job.project, Job.spider, Job.job, Job.update_time).filter_by(**pending)
-        missing = [row for row in rows if (row.project, row.spider, row.job) not in current]
+        running = dict(status=STATUS_RUNNING, deleted=NOT_DELETED, finish=None)
+        query = db.session.query(Job.id, Job.project, Job.spider, Job.job, Job.start, Job.update_time)
+        missing = [(row, state) for state in (pending, running) for row in query.filter_by(**state)
+                   if (row.project, row.spider, row.job) not in current]
         if not missing:
             return
-        # A partial Jobs page is not enough evidence that a job left the queue.
+        # A partial Jobs page is not enough evidence that a job left Scrapyd.
         try:
             listed = listed_job_keys(Job)
         except Exception as err:
-            self.logger.warning("Skipping pending job cleanup for node #%s: %s", self.node, err)
+            self.logger.warning("Skipping cleanup of the unlisted jobs for node #%s: %s", self.node, err)
             return
-        for row in missing:
+        for row, state in missing:
             if (row.project, row.spider, row.job) in listed:
                 continue
             # A concurrent snapshot may have refreshed or started the job since the query.
             unchanged = Job.query.filter_by(id=row.id, project=row.project, spider=row.spider, job=row.job,
-                                            update_time=row.update_time, **pending)
-            if unchanged.delete(synchronize_session=False):
-                self.logger.info("Deleted pending job %s", row)
+                                            update_time=row.update_time, **state)
+            if state is pending:
+                if unchanged.delete(synchronize_session=False):
+                    self.logger.info("Deleted pending job %s", row)
+            else:
+                finish = row.update_time.replace(microsecond=0)
+                # The clock of the node may be ahead, and clean_jobs() keeps the jobs finished before they started.
+                # The pid is kept: the Jobs page tells to kill it, in case the spider outlived Scrapyd
+                values = dict(status=STATUS_FINISHED, finish=max(finish, row.start or finish))
+                if unchanged.update(values, synchronize_session=False):
+                    self.logger.info("Marked running job as finished %s", row)
         db.session.commit()
 
     def query_jobs(self):

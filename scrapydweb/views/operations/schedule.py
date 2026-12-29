@@ -8,9 +8,11 @@ from math import ceil
 import os
 import pickle
 import re
+import time
 import traceback
 
 from flask import Blueprint, redirect, render_template, request, send_file, url_for
+from six.moves.urllib.parse import quote_plus
 
 from ...models import Task, db
 from ...servers import names_to_nodes
@@ -21,6 +23,8 @@ from .utils import slot
 
 
 apscheduler_logger = logging.getLogger('apscheduler')
+
+FIND_JOB_INTERVAL = 3
 
 
 def generate_cmd(auth, url, data):
@@ -104,7 +108,7 @@ class ScheduleView(BaseView):
         # 'settings_arguments': {'arg1': '233', 'setting': ['CLOSESPIDER_PAGECOUNT=10',]}
         settings_arguments = json.loads(task.settings_arguments)
         self.kwargs['expand_settings_arguments'] = len(settings_arguments) > 1 or settings_arguments['setting']
-        settings_dict = dict(s.split('=') for s in settings_arguments.pop('setting'))
+        settings_dict = dict(s.split('=', 1) for s in settings_arguments.pop('setting'))
         arguments_dict = settings_arguments
 
         self.kwargs['jobid'] = task.jobid or self.get_now_string()
@@ -148,7 +152,7 @@ class ScheduleView(BaseView):
         if task.timezone:  # To avoid showing 'None' when editing the task
             self.kwargs['timezone'] = task.timezone
         self.kwargs['jitter'] = max(0, task.jitter)
-        self.kwargs['misfire_grace_time'] = max(0, task.misfire_grace_time)
+        self.kwargs['misfire_grace_time'] = max(0, task.misfire_grace_time or 0)  # 0 is saved as None, for no limit
         self.kwargs['coalesce'] = task.coalesce if task.coalesce in ['True', 'False'] else 'True'
         self.kwargs['max_instances'] = max(1, task.max_instances)
 
@@ -626,6 +630,7 @@ class ScheduleTaskView(BaseView):
         self.url = 'http://%s/schedule.json' % self.SCRAPYD_SERVER
         self.task_id = request.form['task_id']
         self.jobid = request.form['jobid']
+        self.find = request.form.get('find') == 'True'
         self.data = {}
 
     def dispatch_request(self, **kwargs):
@@ -634,6 +639,8 @@ class ScheduleTaskView(BaseView):
             message = "Task #%s not found" % self.task_id
             self.logger.error(message)
             js = dict(url=self.url, auth=self.AUTH, status_code=-1, status=self.ERROR, message=message)
+        elif self.find:
+            js = self.find_job(task)
         else:
             self.data['project'] = task.project
             if task.version != self.DEFAULT_LATEST_VERSION:
@@ -642,5 +649,29 @@ class ScheduleTaskView(BaseView):
             self.data['jobid'] = self.jobid
             self.data.update(json.loads(task.settings_arguments))
             status_code, js = self.make_request(self.url, data=self.data, auth=self.AUTH)
+            js['unanswered'] = self.unanswered
 
         return self.json_dumps(js, as_response=True)
+
+    def find_job(self, task):
+        """For TaskExecutor, when Scrapyd didn't answer whether it accepted the job.
+        js['listed']: True if Scrapyd has the job, False if it doesn't, None if it can't be known."""
+        url = 'http://%s/listjobs.json?project=%s' % (self.SCRAPYD_SERVER, quote_plus(task.project))
+        # Scrapyd is busy with one request at a time. When it gets to the ones that have been waiting, it may list the
+        # jobs right before accepting this one, so only the second list, requested after that, is sure to include it
+        for attempt in range(2):
+            if attempt:
+                time.sleep(FIND_JOB_INTERVAL)
+            status_code, js = self.make_request(url, auth=self.AUTH, dumps_json=False)
+            result = dict(url=url, status_code=status_code, status=self.ERROR, listed=None)
+            jobs = [js.get(state) for state in ('pending', 'running', 'finished')]
+            if status_code != 200 or js['status'] != self.OK or not all(isinstance(i, list) for i in jobs):
+                result['message'] = ("Scrapyd didn't answer whether it accepted job %s, and fails to list its jobs. "
+                                     "The job was not submitted again since it may be running, "
+                                     "check out the Jobs page: %s") % (self.jobid, js.get('message', js['status']))
+                return result
+            if any(job['spider'] == task.spider and job['id'] == self.jobid for i in jobs for job in i):
+                result.update(status=self.OK, jobid=self.jobid, listed=True)
+                return result
+        result.update(message="Job %s not found in Scrapyd" % self.jobid, listed=False)
+        return result

@@ -8,7 +8,9 @@ from flask import current_app as app
 from flask import Response, flash, g, request, url_for
 from flask.views import View
 from logparser import __version__ as LOGPARSER_VERSION
+import requests
 from six import text_type
+from urllib3.exceptions import NewConnectionError
 
 from ..__version__ import __version__ as SCRAPYDWEB_VERSION
 from ..common import (get_now_string, get_response_from_view, handle_metadata,
@@ -248,6 +250,8 @@ class BaseView(View):
         if not self.SQLALCHEMY_DATABASE_URI.startswith('sqlite'):
             self.FEATURES += self.SQLALCHEMY_DATABASE_URI[:3]
 
+        self.unanswered = False  # Set by make_request()
+
         self.template_fail = 'scrapydweb/fail_mobileui.html' if self.USE_MOBILEUI else 'scrapydweb/fail.html'
         self.update_g()
 
@@ -303,7 +307,11 @@ class BaseView(View):
         :param dumps_json: whether to dumps the json response when as_json is set to True
         :param check_status: whether to log error when status != 'ok'
         :param timeout: timeout when making request, in seconds
+
+        self.unanswered tells whether the server may have handled the request without answering it properly,
+        e.g. it timed out. It's False if the connection failed, or if the server rejected the request.
         """
+        self.unanswered = False
         try:
             if 'addversion.json' in url and data:
                 self.logger.debug(">>>>> POST %s", url)
@@ -322,6 +330,7 @@ class BaseView(View):
         except Exception as err:
             # self.logger.error('!!!!! %s %s' % (err.__class__.__name__, err))
             self.logger.error("!!!!! error with %s: %s", url, err)
+            self.unanswered = not self.is_connection_failure(err)
             if as_json:
                 r_json = dict(url=url, auth=auth, status_code=-1, status=self.ERROR,
                               message=str(err), when=self.get_now_string(True))
@@ -337,6 +346,7 @@ class BaseView(View):
                 except ValueError as err:  # issubclass(JSONDecodeError, ValueError)
                     self.logger.error("Fail to decode json from %s: %s", url, err)
                     r_json = dict(status=self.ERROR, message=r.text)
+                    self.unanswered = not 400 <= r.status_code < 500  # e.g. 502 and 504 from a reverse proxy
                 finally:
                     # Scrapyd in Python2: Traceback (most recent call last):\\n
                     # Scrapyd in Python3: Traceback (most recent call last):\r\n
@@ -365,6 +375,15 @@ class BaseView(View):
                     self.logger.error("!!!!! (%s) %s\n%s", r.status_code, url, r.text)
 
                 return r.status_code, r.text
+
+    @staticmethod
+    def is_connection_failure(err):
+        """Whether the request was never sent, e.g. connection refused."""
+        if isinstance(err, requests.exceptions.ConnectTimeout):
+            return True
+        # requests.exceptions.ConnectionError(MaxRetryError(reason=NewConnectionError()))
+        reason = getattr(err.args[0], 'reason', None) if err.args else None
+        return isinstance(err, requests.exceptions.ConnectionError) and isinstance(reason, NewConnectionError)
 
     def update_g(self):
         # g lifetime: every single request

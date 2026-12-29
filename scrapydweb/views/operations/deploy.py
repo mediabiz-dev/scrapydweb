@@ -7,6 +7,7 @@ import io
 import os
 from pprint import pformat
 import re
+import shlex
 from shutil import copyfile, copyfileobj, rmtree
 from subprocess import CalledProcessError
 import tarfile
@@ -57,11 +58,13 @@ def get_modification_time(path, func_walk=os.walk):
 
 
 def run_pre_deploy_hook(project_path, project, version, timeout=None):
+    """Raise CalledProcessError if the hook fails: the project may be outdated, e.g. after a failed git pull."""
     project_path = Path(project_path)
     hook = (project_path / 'pre_deploy_hook')
     if hook.exists():
-        subprocess.call(str(hook), shell=True, env={"SCRAPY_VERSION": version, "SCRAPY_PROJECT": project},
-                        cwd=project_path, timeout=timeout)
+        subprocess.check_call(shlex.quote(os.path.abspath(str(hook))), shell=True,
+                              env={"SCRAPY_VERSION": version, "SCRAPY_PROJECT": project},
+                              cwd=project_path, timeout=timeout)
 
 
 class DeployView(BaseView):
@@ -213,6 +216,7 @@ class DeployUploadView(BaseView):
         self.scrapy_cfg_searched_paths = []
         self.scrapy_cfg_not_found = False
         self.scrapy_cfg_parse_error = ''
+        self.pre_deploy_hook_error = ''
         self.build_egg_subprocess_error = ''
         self.data = None
         self.js = {}
@@ -222,7 +226,8 @@ class DeployUploadView(BaseView):
     def dispatch_request(self, **kwargs):
         self.handle_form()
 
-        if self.scrapy_cfg_not_found or self.scrapy_cfg_parse_error or self.build_egg_subprocess_error:
+        if (self.scrapy_cfg_not_found or self.scrapy_cfg_parse_error
+                or self.pre_deploy_hook_error or self.build_egg_subprocess_error):
             if self.selected_nodes_amount > 1:
                 alert = "Multinode deployment terminated:"
             else:
@@ -234,6 +239,9 @@ class DeployUploadView(BaseView):
             elif self.scrapy_cfg_parse_error:
                 text = self.scrapy_cfg_parse_error
                 tip = "Check the content of the 'scrapy.cfg' file in your project directory. "
+            elif self.pre_deploy_hook_error:
+                text = "The pre_deploy_hook failed: %s" % self.pre_deploy_hook_error
+                tip = "The project was not deployed. Check out the output of the hook in the log of ScrapydWeb. "
             else:
                 text = self.build_egg_subprocess_error
                 tip = ("Check the content of the 'scrapy.cfg' file in your project directory. "
@@ -242,6 +250,8 @@ class DeployUploadView(BaseView):
             if self.scrapy_cfg_not_found:
                 # Handle case when scrapy.cfg not found in zip file which contains illegal pathnames in PY3
                 message = "scrapy_cfg_searched_paths:\n%s" % pformat(self.scrapy_cfg_searched_paths)
+            elif self.pre_deploy_hook_error:
+                message = ''
             else:
                 message = "# The 'scrapy.cfg' file in your project directory should be like:\n%s" % SCRAPY_CFG
 
@@ -325,7 +335,12 @@ class DeployUploadView(BaseView):
             self.scrapy_cfg_not_found = True
             return
 
-        self.pre_package_hook(project_path)
+        try:
+            self.pre_package_hook(project_path)
+        except CalledProcessError as err:
+            self.logger.error("The pre_deploy_hook failed: %s", err)
+            self.pre_deploy_hook_error = err
+            return
 
         self.eggname = '%s_%s.egg' % (self.project, self.version)
         self.eggpath = os.path.join(self.DEPLOY_PATH, self.eggname)

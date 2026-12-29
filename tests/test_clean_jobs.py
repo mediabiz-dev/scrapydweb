@@ -189,6 +189,78 @@ def test_pending_cleanup_requires_confirmed_absence(app, client, Job, listing, m
     assert remaining_jobs(app, Job) == sorted(expected)
 
 
+def running_page(*names):
+    row = ("<tr><td>%s</td><td>s</td><td>%s</td><td>1234</td><td>2026-01-01 00:00:02</td><td>0:02:36</td><td></td>"
+           "<td><a href='/logs/x.log'>Log</a></td><td></td></tr>")
+    return '<h1>Jobs</h1>' + ''.join(row % (PROJECT, name) for name in names)
+
+
+# E.g. lost by a restart of Scrapyd, they would show up as running forever
+@pytest.mark.parametrize('error', [None, 'offline', 'missing'])
+def test_unlisted_running_jobs_are_finished(app, client, Job, listing, monkeypatch, error):
+    from scrapydweb.views.dashboard.jobs import JobsView
+
+    seen = datetime(2026, 1, 1, 1, 2, 3, 456789)
+    start = datetime(2026, 1, 1)
+    refreshed = datetime(2026, 1, 1, 2)
+    with app.app_context():
+        for name, start_ in [('gone', start), ('listed', start), ('refreshed', start), ('finished', start),
+                             ('node_clock_ahead', datetime(2026, 1, 1, 9))]:
+            db.session.add(Job(project=PROJECT, spider='s', job=name, status=RUNNING, pid=1, start=start_,
+                               update_time=seen))
+        db.session.commit()
+    # The Jobs page alone can be incomplete, even with a successful HTTP response.
+    monkeypatch.setattr(JobsView, 'make_request', lambda *args, **kwargs: (200, '<h1>Jobs</h1>'))
+    listing.json.return_value['running'].append(dict(project=PROJECT, spider='s', id='listed'))
+    if error == 'missing':
+        del listing.json.return_value['finished']
+
+    def during_check(*args, **kwargs):
+        if error == 'offline':
+            raise TimeoutError()
+        Job.query.filter_by(project=PROJECT, job='refreshed').update(dict(update_time=refreshed))
+        Job.query.filter_by(project=PROJECT, job='finished').update(dict(status=FINISHED, finish=refreshed))
+        db.session.commit()
+        return listing
+
+    session.get.side_effect = during_check
+    req(app, client, view='jobs', kws=dict(node=1, style='database'), ins='columnFiltersMixin')
+    assert session.get.call_count == 1
+    with app.app_context():
+        jobs = {job.job: (job.status, job.finish) for job in Job.query.filter_by(project=PROJECT)}
+        assert {job.update_time for job in Job.query.filter_by(project=PROJECT, job='gone')} == {seen}
+    assert jobs == {
+        'gone': (RUNNING, None) if error else (FINISHED, datetime(2026, 1, 1, 1, 2, 3)),
+        'listed': (RUNNING, None),
+        'refreshed': (RUNNING, None),
+        'finished': (RUNNING, None) if error == 'offline' else (FINISHED, refreshed),
+        # Otherwise clean_jobs() would keep it forever, see 'reversed_times' above
+        'node_clock_ahead': (RUNNING, None) if error else (FINISHED, datetime(2026, 1, 1, 9)),
+    }
+    session.get.side_effect = None
+    clean_jobs(days=30)
+    assert ('gone' in remaining_jobs(app, Job)) == bool(error)
+
+
+@pytest.mark.parametrize('deleted', ['0', '1'])
+def test_job_listed_again_recovers(app, client, Job, monkeypatch, deleted):
+    from scrapydweb.views.dashboard.jobs import JobsView
+
+    def refresh(page):
+        monkeypatch.setattr(JobsView, 'make_request', lambda *args, **kwargs: (200, page))
+        req(app, client, view='jobs', kws=dict(node=1, style='database'), ins='columnFiltersMixin')
+        with app.app_context():
+            job = Job.query.filter_by(project=PROJECT).one()
+            return job.status, bool(job.finish), job.deleted
+
+    assert refresh(running_page('job')) == (RUNNING, False, '0')
+    assert refresh('<h1>Jobs</h1>') == (FINISHED, True, '0')
+    with app.app_context():
+        Job.query.filter_by(project=PROJECT).update(dict(deleted=deleted))  # With the Delete button
+        db.session.commit()
+    assert refresh(running_page('job')) == (RUNNING, False, '0')
+
+
 # More jobs than the ones read and deleted at once
 def test_clean_jobs_in_blocks(app, Job, monkeypatch):
     monkeypatch.setattr(clean_jobs_module, 'READ_BLOCK_SIZE', 600)

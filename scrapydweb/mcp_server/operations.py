@@ -176,7 +176,7 @@ def deploy_project(app, folder=None, nodes=None, project=None, version=None):
 
     try:
         run_pre_deploy_hook(project_path, project, version, timeout=SUBPROCESS_TIMEOUT)
-    except TimeoutExpired as err:
+    except (CalledProcessError, TimeoutExpired) as err:
         raise ToolError("Fail to run the pre_deploy_hook of %s: %s" % (folder, err))
     eggname = '%s_%s.egg' % (project, version)
     eggpath = os.path.join(DEPLOY_PATH, eggname)
