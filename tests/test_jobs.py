@@ -41,8 +41,6 @@ def Job(app, client, monkeypatch):
 
 # The jobs snapshot, the Jobs page and the MCP server may refresh the same node at the same time
 def test_new_job_inserted_by_a_concurrent_request(app, client, Job, monkeypatch):
-    from scrapydweb.views.dashboard.jobs import metadata
-
     add_all = db.session.add_all
     calls = []
 
@@ -57,7 +55,13 @@ def test_new_job_inserted_by_a_concurrent_request(app, client, Job, monkeypatch)
     req(app, client, view='jobs', kws=dict(node=1, style='database'), ins='columnFiltersMixin',
         nos='Fail to persist jobs in database')
     assert calls == [1, 1]
-    assert metadata['style'] == 'database'  # Not changed to classic, for all the users
     with app.app_context():
         assert [(job.job, job.pid, job.runtime) for job in Job.query.filter_by(project=PROJECT)] == [
             ('new', 1234, '0:02:36')]
+
+
+def test_failure_does_not_change_the_style(app, client, Job):
+    req(app, client, view='jobs', kws=dict(node=1, raise_exception='True'),
+        ins=['Fail to persist jobs in database', 'class="table wrap"'], nos='columnFiltersMixin')
+    req(app, client, view='metadata', kws=dict(node=1), jskws=dict(jobs_style='database'))
+    req(app, client, view='jobs', kws=dict(node=1), ins='columnFiltersMixin', nos='class="table wrap"')

@@ -56,9 +56,10 @@ def test_log_utf8_stats(app, client):
 
         req(app, client, view='jobs', kws=dict(node=1, raise_exception='True'),
             ins=[url_stop_classic, url_jobs_database, 'class="table wrap"'], nos="Vue.extend(Main)")
-        req(app, client, view='metadata', kws=dict(node=1), jskws=dict(jobs_style='classic'))
+        # Only the failed request falls back to classic
+        req(app, client, view='metadata', kws=dict(node=1), jskws=dict(jobs_style='database'))
         req(app, client, view='jobs', kws=dict(node=1),
-            ins=[url_stop_classic, url_jobs_database, 'class="table wrap"'], nos="Vue.extend(Main)")
+            ins=[url_stop, url_jobs_classic, "Vue.extend(Main)"], nos='class="table wrap"')
 
         # jobs POST data={}
         jobs_key = '%s/%s/%s' % (cst.PROJECT, cst.SPIDER, jobid)  # type unicode in Python 2

@@ -225,13 +225,8 @@ class JobsView(BaseView):
             if "is already defined for this MetaData instance" in str(err):
                 flash("Please restart ScrapydWeb to work around this occasional bug!", self.WARN)
             if self.style == 'database' and not self.POST:
-                self.style = 'classic'
+                self.style = 'classic'  # for this request only, the style is shared by all the users
                 self.template = 'scrapydweb/jobs_classic.html'
-                self.metadata['style'] = self.style
-                handle_metadata('jobs_style', self.style)
-                msg = "Change style to %s" % self.style
-                self.logger.info(msg)
-                # flash(msg, self.WARN)
 
     # Note that there may be jobs with the same combination of (project, spider, job) in the fetched Jobs
     def handle_unique_constraint(self):
