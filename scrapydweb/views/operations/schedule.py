@@ -104,7 +104,7 @@ class ScheduleView(BaseView):
         # 'settings_arguments': {'arg1': '233', 'setting': ['CLOSESPIDER_PAGECOUNT=10',]}
         settings_arguments = json.loads(task.settings_arguments)
         self.kwargs['expand_settings_arguments'] = len(settings_arguments) > 1 or settings_arguments['setting']
-        settings_dict = dict(s.split('=') for s in settings_arguments.pop('setting'))
+        settings_dict = dict(s.split('=', 1) for s in settings_arguments.pop('setting'))
         arguments_dict = settings_arguments
 
         self.kwargs['jobid'] = task.jobid or self.get_now_string()
@@ -148,7 +148,7 @@ class ScheduleView(BaseView):
         if task.timezone:  # To avoid showing 'None' when editing the task
             self.kwargs['timezone'] = task.timezone
         self.kwargs['jitter'] = max(0, task.jitter)
-        self.kwargs['misfire_grace_time'] = max(0, task.misfire_grace_time)
+        self.kwargs['misfire_grace_time'] = max(0, task.misfire_grace_time or 0)  # 0 is saved as None, for no limit
         self.kwargs['coalesce'] = task.coalesce if task.coalesce in ['True', 'False'] else 'True'
         self.kwargs['max_instances'] = max(1, task.max_instances)
 
